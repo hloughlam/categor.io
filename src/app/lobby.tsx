@@ -1,92 +1,70 @@
 import { Redirect } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useWindowDimensions, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
-import { PlayerCard } from '@/components/PlayerCard';
+import { PlayerRing } from '@/components/PlayerRing';
 import { Screen } from '@/components/Screen';
 import { useGame } from '@/game/GameContext';
-import type { GameSettings } from '@/game/types';
-import { colors, radius, spacing } from '@/theme';
+import { packSummary } from '@/game/packs';
+import { hrefForPhase } from '@/game/routes';
+import { colors, layout, radius, spacing } from '@/theme';
 
-function Pill({
-  label,
-  selected,
-  onPress,
-  disabled,
-}: {
-  label: string;
-  selected: boolean;
-  onPress: () => void;
-  disabled?: boolean;
-}) {
-  return (
-    <Pressable
-      disabled={disabled}
-      onPress={onPress}
-      style={[styles.pill, selected && styles.pillSelected, disabled && styles.pillDisabled]}>
-      <AppText style={[styles.pillLabel, selected && styles.pillLabelSelected]}>{label}</AppText>
-    </Pressable>
-  );
-}
+const endCopy = {
+  first: 'First finish ends the round',
+  plus5: '+5s after the first finish',
+  plus10: '+10s after the first finish',
+};
 
 export default function LobbyScreen() {
-  const { game, updateSettings, startRound, leaveGame } = useGame();
+  const { game, startRound, leaveGame } = useGame();
+  const { width } = useWindowDimensions();
   const you = game?.players.find((player) => player.isYou);
+  const ringSize = Math.min(width - 48, width >= layout.wideBreakpoint ? 420 : 320);
 
   if (!game) return <Redirect href="/" />;
-  if (game.phase === 'play') return <Redirect href="/play" />;
-  if (game.phase === 'results') return <Redirect href="/results" />;
+  if (game.phase !== 'lobby') return <Redirect href={hrefForPhase(game.phase)} />;
 
   return (
-    <Screen>
+    <Screen wide>
       <View style={styles.header}>
         <AppText variant="label">Room {game.code}</AppText>
         <AppText variant="title">The table is set</AppText>
         <AppText variant="caption">
-          {you?.isHost
-            ? 'You are hosting. Tune the round, then drop the letter.'
-            : `${game.players.find((player) => player.isHost)?.name ?? 'Host'} is hosting. In this prototype, anyone can start.`}
+          {game.players.length}/{game.settings.playerLimit} players ·{' '}
+          {you?.isHost ? 'You are hosting.' : `${game.players.find((player) => player.isHost)?.name ?? 'Host'} is hosting.`}
         </AppText>
       </View>
 
-      <View style={styles.grid}>
-        {game.players.map((player) => (
-          <PlayerCard key={player.id} player={player} />
-        ))}
-      </View>
+      <PlayerRing
+        players={game.players}
+        size={ringSize}
+        avatarSize={width >= layout.wideBreakpoint ? 56 : 46}
+        center={
+          <View style={styles.code}>
+            <AppText variant="label">Room</AppText>
+            <AppText variant="title">{game.code}</AppText>
+          </View>
+        }
+      />
 
       <View style={styles.panel}>
-        <AppText variant="label">Categories</AppText>
-        <View style={styles.pills}>
-          {([6, 8, 12] as GameSettings['categoryCount'][]).map((count) => (
-            <Pill
-              key={count}
-              label={`${count}`}
-              selected={game.settings.categoryCount === count}
-              onPress={() => updateSettings({ categoryCount: count })}
-            />
-          ))}
-        </View>
+        <AppText variant="label">House rules</AppText>
+        <AppText>
+          {game.settings.roundCount} rounds · {game.settings.roundSeconds}s · {endCopy[game.settings.roundEndMode]}
+        </AppText>
+        <AppText variant="caption">{packSummary(game.settings.packIds)}</AppText>
         <AppText variant="caption">{game.categories.map((category) => category.label).join(' · ')}</AppText>
       </View>
 
-      <View style={styles.panel}>
-        <AppText variant="label">Timer</AppText>
-        <View style={styles.pills}>
-          {([60, 90, 0] as GameSettings['roundSeconds'][]).map((seconds) => (
-            <Pill
-              key={seconds}
-              label={seconds === 0 ? 'Off' : `${seconds}s`}
-              selected={game.settings.roundSeconds === seconds}
-              onPress={() => updateSettings({ roundSeconds: seconds })}
-            />
-          ))}
-        </View>
-      </View>
-
       <View style={styles.actions}>
-        <Button label={`Start round ${game.roundNumber}`} onPress={startRound} />
+        {you?.isHost ? (
+          <Button label="Start game" onPress={startRound} />
+        ) : (
+          <AppText variant="caption" style={styles.wait}>
+            Waiting for the host to start the round.
+          </AppText>
+        )}
         <Button label="Leave table" variant="ghost" onPress={leaveGame} />
       </View>
     </Screen>
@@ -96,11 +74,11 @@ export default function LobbyScreen() {
 const styles = StyleSheet.create({
   header: {
     gap: spacing.sm,
+    alignItems: 'center',
   },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
+  code: {
+    alignItems: 'center',
+    gap: 2,
   },
   panel: {
     gap: spacing.sm,
@@ -110,33 +88,10 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     padding: spacing.md,
   },
-  pills: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-  },
-  pill: {
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.line,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-  },
-  pillSelected: {
-    backgroundColor: colors.gold,
-    borderColor: colors.gold,
-  },
-  pillDisabled: {
-    opacity: 0.7,
-  },
-  pillLabel: {
-    color: colors.cream,
-    fontSize: 14,
-  },
-  pillLabelSelected: {
-    color: colors.ink,
-  },
   actions: {
     gap: spacing.sm,
+  },
+  wait: {
+    textAlign: 'center',
   },
 });

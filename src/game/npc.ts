@@ -1,4 +1,4 @@
-import { WORD_BANK } from './catalog';
+import { WORD_BANK } from './packs';
 import { isValidForLetter, normalizeAnswer } from './scoring';
 import type { Answers, Category, Player } from './types';
 
@@ -40,8 +40,6 @@ export function generateNpcAnswers(
     }
   }
 
-  // If two NPCs landed on the same invented blank, leave it. Shared scoring needs at least
-  // one duplicate somewhere, so copy one user answer if none were copied.
   const copied = Object.values(answers).some((playerAnswers) =>
     Object.entries(playerAnswers).some(
       ([categoryId, answer]) => normalizeAnswer(answer) === normalizeAnswer(yourAnswers[categoryId] ?? '') && answer.trim(),

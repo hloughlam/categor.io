@@ -7,16 +7,17 @@ import { AppText } from './AppText';
 type TextFieldProps = TextInputProps & {
   label?: string;
   hint?: string;
+  filled?: boolean;
 };
 
-export function TextField({ label, hint, style, ...props }: TextFieldProps) {
+export function TextField({ label, hint, filled, style, ...props }: TextFieldProps) {
   return (
     <View style={styles.wrap}>
       {label ? <AppText variant="label">{label}</AppText> : null}
       <TextInput
         placeholderTextColor={colors.muted}
         {...props}
-        style={[styles.input, style]}
+        style={[styles.input, filled && styles.filled, style]}
       />
       {hint ? <AppText variant="caption">{hint}</AppText> : null}
     </View>
@@ -37,5 +38,9 @@ const styles = StyleSheet.create({
     fontFamily: fonts.medium,
     fontSize: 16,
     paddingHorizontal: spacing.md,
+  },
+  filled: {
+    borderColor: colors.gold,
+    backgroundColor: colors.inkSoft,
   },
 });

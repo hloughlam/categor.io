@@ -17,11 +17,23 @@ function initials(name: string) {
 type AvatarProps = {
   player: Player;
   size?: number;
+  highlighted?: boolean;
 };
 
-export function Avatar({ player, size = 56 }: AvatarProps) {
+export function Avatar({ player, size = 56, highlighted }: AvatarProps) {
   return (
-    <View style={[styles.circle, { width: size, height: size, borderRadius: size / 2, backgroundColor: player.color }]}>
+    <View
+      style={[
+        styles.circle,
+        {
+          width: size,
+          height: size,
+          borderRadius: size / 2,
+          backgroundColor: player.color,
+          borderWidth: highlighted ? 3 : 0,
+          borderColor: colors.cream,
+        },
+      ]}>
       <AppText style={[styles.initials, { fontSize: size * 0.34 }]}>{initials(player.name)}</AppText>
     </View>
   );

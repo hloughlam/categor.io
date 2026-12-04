@@ -4,41 +4,51 @@ import { StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { LetterTile } from '@/components/LetterTile';
+import { PlayerRing } from '@/components/PlayerRing';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
 import { useGame } from '@/game/GameContext';
-import { colors, spacing } from '@/theme';
+import { hrefForPhase } from '@/game/routes';
+import type { Player } from '@/game/types';
+import { avatarPalette, colors, spacing } from '@/theme';
+
+const previewPlayers: Player[] = [
+  { id: 'p1', name: 'Maya', color: avatarPalette[1], isHost: true, isYou: false, isNpc: true },
+  { id: 'p2', name: 'Jules', color: avatarPalette[2], isHost: false, isYou: false, isNpc: true },
+  { id: 'p3', name: 'Theo', color: avatarPalette[3], isHost: false, isYou: false, isNpc: true },
+  { id: 'p4', name: 'Noor', color: avatarPalette[0], isHost: false, isYou: false, isNpc: true },
+];
 
 export default function HomeScreen() {
-  const { playerName, setPlayerName, createGame, game } = useGame();
+  const { playerName, setPlayerName, game } = useGame();
   const ready = playerName.trim().length >= 2;
 
-  if (game) {
-    const href = game.phase === 'play' ? '/play' : game.phase === 'results' ? '/results' : '/lobby';
-    return <Redirect href={href} />;
-  }
+  if (game) return <Redirect href={hrefForPhase(game.phase)} />;
 
   return (
     <Screen>
-      <View style={styles.hero}>
-        <LetterTile letter="C" size={88} />
-        <View style={styles.brand}>
-          <AppText variant="label" style={styles.eyebrow}>
-            Party word game
-          </AppText>
-          <AppText variant="display">
-            categor
-            <AppText variant="display" style={styles.dot}>
-              .
-            </AppText>
-            io
-          </AppText>
-        </View>
-      </View>
+      <PlayerRing
+        players={previewPlayers}
+        size={260}
+        avatarSize={42}
+        center={<LetterTile letter="C" size={88} />}
+      />
 
-      <AppText variant="subtitle">
-        A letter drops. Everyone writes. Unique answers score more.
-      </AppText>
+      <View style={styles.brand}>
+        <AppText variant="label" style={styles.eyebrow}>
+          Party word game
+        </AppText>
+        <AppText variant="display" style={styles.wordmark}>
+          categor
+          <AppText variant="display" style={styles.dot}>
+            .
+          </AppText>
+          io
+        </AppText>
+        <AppText variant="subtitle" style={styles.tagline}>
+          A letter drops. Everyone writes. Unique answers own the table.
+        </AppText>
+      </View>
 
       <TextField
         label="Your name"
@@ -48,47 +58,36 @@ export default function HomeScreen() {
         maxLength={16}
         value={playerName}
         onChangeText={setPlayerName}
-        hint="This stays on this device for now — no accounts yet."
+        hint="Saved on this device for now — no accounts yet."
       />
 
       <View style={styles.actions}>
-        <Button
-          label="Create game"
-          disabled={!ready}
-          onPress={() => {
-            createGame();
-          }}
-        />
-        <Button
-          label="Join game"
-          variant="secondary"
-          disabled={!ready}
-          onPress={() => router.push('/join')}
-        />
+        <Button label="Create game" disabled={!ready} onPress={() => router.push('/create')} />
+        <Button label="Join game" variant="secondary" disabled={!ready} onPress={() => router.push('/join')} />
       </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  hero: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingTop: spacing.xl,
-  },
   brand: {
-    flex: 1,
-    gap: 4,
+    alignItems: 'center',
+    gap: 6,
   },
   eyebrow: {
     color: colors.gold,
   },
+  wordmark: {
+    textAlign: 'center',
+  },
   dot: {
     color: colors.coral,
   },
+  tagline: {
+    textAlign: 'center',
+    maxWidth: 360,
+  },
   actions: {
     gap: spacing.sm,
-    marginTop: spacing.sm,
   },
 });

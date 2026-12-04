@@ -7,13 +7,15 @@ import { colors, layout, spacing } from '@/theme';
 type ScreenProps = {
   children: ReactNode;
   scroll?: boolean;
+  wide?: boolean;
   contentStyle?: ViewStyle;
 };
 
-export function Screen({ children, scroll = true, contentStyle }: ScreenProps) {
+export function Screen({ children, scroll = true, wide = false, contentStyle }: ScreenProps) {
   const insets = useSafeAreaInsets();
   const paddedStyle = [
     styles.content,
+    wide && styles.wide,
     {
       paddingTop: Math.max(insets.top, 20) + spacing.md,
       paddingBottom: Math.max(insets.bottom, 16) + spacing.lg,
@@ -64,6 +66,9 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     paddingHorizontal: spacing.lg,
     gap: spacing.lg,
+  },
+  wide: {
+    maxWidth: layout.wideMax,
   },
   backdrop: {
     ...StyleSheet.absoluteFill,
