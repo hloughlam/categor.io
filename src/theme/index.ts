@@ -1,19 +1,24 @@
 export const colors = {
-  ink: '#100D14',
-  inkElevated: '#1A1524',
-  inkSoft: '#241C33',
-  line: '#3A3150',
-  cream: '#F4EBDD',
-  creamMuted: '#C9BBA8',
-  muted: '#9C90A8',
-  gold: '#E8B84A',
+  ink: '#0F1C16',
+  inkElevated: '#173226',
+  inkSoft: '#1E3D2E',
+  line: '#3E6A4E',
+  cream: '#F6ECD4',
+  creamMuted: '#E8D9B0',
+  muted: '#D7C89A',
+  gold: '#E6C15A',
   goldDeep: '#C4922A',
-  coral: '#FF5A3C',
-  coralDeep: '#E03E28',
-  mint: '#4ADE80',
+  coral: '#E07A3D',
+  coralDeep: '#C45E28',
+  mint: '#6FCF97',
   lilac: '#C4B5FD',
   sky: '#7DD3FC',
   rose: '#FB7185',
+  bark: '#4A2F1C',
+  barkDeep: '#2A1A0E',
+  moss: '#2F6B45',
+  overlay: 'rgba(8, 18, 14, 0.52)',
+  panel: 'rgba(12, 28, 20, 0.84)',
   white: '#FFFFFF',
 } as const;
 
@@ -36,16 +41,16 @@ export const spacing = {
 } as const;
 
 export const radius = {
-  sm: 12,
-  md: 18,
-  lg: 28,
-  pill: 999,
+  sm: 4,
+  md: 6,
+  lg: 8,
+  pill: 8,
 } as const;
 
 export const fonts = {
-  display: 'Fraunces_700Bold',
-  displayItalic: 'Fraunces_400Regular_Italic',
-  title: 'Fraunces_600SemiBold',
+  display: 'PixelifySans_700Bold',
+  displayItalic: 'PixelifySans_400Regular',
+  title: 'PixelifySans_600SemiBold',
   body: 'Outfit_400Regular',
   medium: 'Outfit_500Medium',
   semibold: 'Outfit_600SemiBold',
@@ -53,7 +58,14 @@ export const fonts = {
 } as const;
 
 export const layout = {
-  maxWidth: 560,
-  wideMax: 760,
+  maxWidth: 620,
+  wideMax: 900,
   wideBreakpoint: 820,
+} as const;
+
+export const panelStyle = {
+  backgroundColor: colors.panel,
+  borderWidth: 3,
+  borderColor: colors.bark,
+  borderRadius: radius.md,
 } as const;

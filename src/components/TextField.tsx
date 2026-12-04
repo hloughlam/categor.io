@@ -31,9 +31,9 @@ const styles = StyleSheet.create({
   input: {
     minHeight: 56,
     borderRadius: radius.md,
-    backgroundColor: colors.inkElevated,
-    borderWidth: 1,
-    borderColor: colors.line,
+    backgroundColor: colors.panel,
+    borderWidth: 3,
+    borderColor: colors.bark,
     color: colors.cream,
     fontFamily: fonts.medium,
     fontSize: 16,

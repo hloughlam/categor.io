@@ -18,10 +18,10 @@ export default function JoinScreen() {
   if (game) return <Redirect href={hrefForPhase(game.phase)} />;
 
   return (
-    <Screen>
+    <Screen scene="grove">
       <View style={styles.header}>
         <AppText variant="label">Join a table</AppText>
-        <AppText variant="title">Enter the room code</AppText>
+        <AppText variant="title">Follow the path</AppText>
         <AppText variant="caption">Any four-letter code works in this prototype.</AppText>
       </View>
 

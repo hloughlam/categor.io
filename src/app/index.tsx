@@ -26,7 +26,7 @@ export default function HomeScreen() {
   if (game) return <Redirect href={hrefForPhase(game.phase)} />;
 
   return (
-    <Screen>
+    <Screen scene="home">
       <PlayerRing
         players={previewPlayers}
         size={260}
@@ -36,7 +36,7 @@ export default function HomeScreen() {
 
       <View style={styles.brand}>
         <AppText variant="label" style={styles.eyebrow}>
-          Party word game
+          A word game in the woods
         </AppText>
         <AppText variant="display" style={styles.wordmark}>
           categor
@@ -46,7 +46,7 @@ export default function HomeScreen() {
           io
         </AppText>
         <AppText variant="subtitle" style={styles.tagline}>
-          A letter drops. Everyone writes. Unique answers own the table.
+          A letter falls. Write what no one else will.
         </AppText>
       </View>
 
@@ -58,7 +58,7 @@ export default function HomeScreen() {
         maxLength={16}
         value={playerName}
         onChangeText={setPlayerName}
-        hint="Saved on this device for now — no accounts yet."
+        hint="Kept on this device for now. No accounts yet."
       />
 
       <View style={styles.actions}>

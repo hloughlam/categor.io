@@ -10,7 +10,7 @@ import { useGame } from '@/game/GameContext';
 import { PACKS } from '@/game/packs';
 import { hrefForPhase } from '@/game/routes';
 import { defaultSettings, type GameSettings, type RoundEndMode } from '@/game/types';
-import { colors, radius, spacing } from '@/theme';
+import { colors, panelStyle, spacing } from '@/theme';
 
 export default function CreateScreen() {
   const { playerName, createGame, game } = useGame();
@@ -27,7 +27,7 @@ export default function CreateScreen() {
   };
 
   return (
-    <Screen>
+    <Screen scene="grove">
       <View style={styles.header}>
         <AppText variant="label">New table</AppText>
         <AppText variant="title">Set the house rules</AppText>
@@ -148,10 +148,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   pack: {
-    backgroundColor: colors.inkElevated,
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: radius.md,
+    ...panelStyle,
     padding: spacing.md,
     gap: 4,
   },

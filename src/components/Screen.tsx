@@ -4,14 +4,23 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, layout, spacing } from '@/theme';
 
+import { ForestBackground, type ForestScene } from './ForestBackground';
+
 type ScreenProps = {
   children: ReactNode;
   scroll?: boolean;
   wide?: boolean;
+  scene?: ForestScene;
   contentStyle?: ViewStyle;
 };
 
-export function Screen({ children, scroll = true, wide = false, contentStyle }: ScreenProps) {
+export function Screen({
+  children,
+  scroll = true,
+  wide = false,
+  scene = 'grove',
+  contentStyle,
+}: ScreenProps) {
   const insets = useSafeAreaInsets();
   const paddedStyle = [
     styles.content,
@@ -23,17 +32,10 @@ export function Screen({ children, scroll = true, wide = false, contentStyle }: 
     contentStyle,
   ];
 
-  const background = (
-    <View pointerEvents="none" style={styles.backdrop}>
-      <View style={styles.glowGold} />
-      <View style={styles.glowCoral} />
-    </View>
-  );
-
   if (!scroll) {
     return (
       <View style={styles.root}>
-        {background}
+        <ForestBackground scene={scene} />
         <View style={[paddedStyle, styles.fill]}>{children}</View>
       </View>
     );
@@ -41,7 +43,7 @@ export function Screen({ children, scroll = true, wide = false, contentStyle }: 
 
   return (
     <View style={styles.root}>
-      {background}
+      <ForestBackground scene={scene} />
       <ScrollView
         contentContainerStyle={paddedStyle}
         keyboardShouldPersistTaps="handled"
@@ -69,27 +71,5 @@ const styles = StyleSheet.create({
   },
   wide: {
     maxWidth: layout.wideMax,
-  },
-  backdrop: {
-    ...StyleSheet.absoluteFill,
-    overflow: 'hidden',
-  },
-  glowGold: {
-    position: 'absolute',
-    width: 280,
-    height: 280,
-    borderRadius: 140,
-    backgroundColor: 'rgba(232, 184, 74, 0.16)',
-    top: -80,
-    right: -60,
-  },
-  glowCoral: {
-    position: 'absolute',
-    width: 240,
-    height: 240,
-    borderRadius: 120,
-    backgroundColor: 'rgba(255, 90, 60, 0.12)',
-    bottom: 40,
-    left: -80,
   },
 });

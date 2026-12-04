@@ -21,25 +21,42 @@ type AvatarProps = {
 };
 
 export function Avatar({ player, size = 56, highlighted }: AvatarProps) {
+  const inner = Math.max(size - 8, 24);
+
   return (
     <View
       style={[
-        styles.circle,
+        styles.frame,
         {
           width: size,
           height: size,
           borderRadius: size / 2,
-          backgroundColor: player.color,
-          borderWidth: highlighted ? 3 : 0,
-          borderColor: colors.cream,
+          borderColor: highlighted ? colors.gold : colors.barkDeep,
+          backgroundColor: colors.bark,
         },
       ]}>
-      <AppText style={[styles.initials, { fontSize: size * 0.34 }]}>{initials(player.name)}</AppText>
+      <View
+        style={[
+          styles.circle,
+          {
+            width: inner,
+            height: inner,
+            borderRadius: inner / 2,
+            backgroundColor: player.color,
+          },
+        ]}>
+        <AppText style={[styles.initials, { fontSize: inner * 0.36 }]}>{initials(player.name)}</AppText>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  frame: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 3,
+  },
   circle: {
     alignItems: 'center',
     justifyContent: 'center',
