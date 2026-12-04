@@ -96,9 +96,9 @@ const styles = StyleSheet.create({
   },
   table: {
     position: 'absolute',
-    borderWidth: 2,
-    borderColor: 'rgba(232, 184, 74, 0.22)',
-    backgroundColor: 'rgba(26, 21, 36, 0.55)',
+    borderWidth: 3,
+    borderColor: 'rgba(230, 193, 90, 0.42)',
+    backgroundColor: 'rgba(12, 28, 20, 0.72)',
   },
   center: {
     alignItems: 'center',
@@ -133,9 +133,9 @@ const styles = StyleSheet.create({
   },
   answer: {
     marginTop: 2,
-    backgroundColor: colors.inkElevated,
-    borderColor: colors.line,
-    borderWidth: 1,
+    backgroundColor: colors.panel,
+    borderColor: colors.bark,
+    borderWidth: 2,
     borderRadius: radius.sm,
     paddingHorizontal: spacing.xs,
     paddingVertical: 4,

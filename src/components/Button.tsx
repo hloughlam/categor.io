@@ -42,26 +42,29 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.lg,
+    borderWidth: 3,
   },
   primary: {
-    backgroundColor: colors.coral,
+    backgroundColor: colors.gold,
+    borderColor: colors.barkDeep,
   },
   primaryActive: {
-    backgroundColor: colors.coralDeep,
+    backgroundColor: colors.goldDeep,
   },
   secondary: {
-    backgroundColor: colors.inkElevated,
-    borderWidth: 1,
-    borderColor: colors.line,
+    backgroundColor: colors.panel,
+    borderColor: colors.bark,
   },
   secondaryActive: {
     backgroundColor: colors.inkSoft,
   },
   ghost: {
     backgroundColor: 'transparent',
+    borderColor: 'transparent',
   },
   ghostActive: {
-    backgroundColor: colors.inkSoft,
+    backgroundColor: colors.panel,
+    borderColor: colors.bark,
   },
   disabled: {
     opacity: 0.45,
@@ -72,7 +75,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.2,
   },
   primaryLabel: {
-    color: colors.white,
+    color: colors.barkDeep,
   },
   mutedLabel: {
     color: colors.cream,

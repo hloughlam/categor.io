@@ -17,10 +17,15 @@ export function RoundBanner({ round, total }: { round: number; total: number }) 
 const styles = StyleSheet.create({
   wrap: {
     alignItems: 'center',
+    alignSelf: 'center',
+    backgroundColor: colors.panel,
+    borderWidth: 3,
+    borderColor: colors.bark,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
   },
   text: {
     color: colors.gold,
     letterSpacing: 1.4,
-    paddingVertical: spacing.xs,
   },
 });
