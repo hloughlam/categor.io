@@ -9,7 +9,7 @@ export function isValidForLetter(answer: string, letter: string): boolean {
   return normalized.length > 0 && normalized.startsWith(letter.toLowerCase());
 }
 
-export function scoreRound(game: Game): RoundScore {
+export function scoreRound(game: Pick<Game, 'players' | 'categories' | 'answers' | 'letter'>): RoundScore {
   const breakdown: CategoryScore[] = [];
   const totals: Record<string, number> = Object.fromEntries(game.players.map((player) => [player.id, 0]));
 

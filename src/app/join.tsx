@@ -7,6 +7,7 @@ import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
 import { useGame } from '@/game/GameContext';
+import { hrefForPhase } from '@/game/routes';
 import { spacing } from '@/theme';
 
 export default function JoinScreen() {
@@ -14,7 +15,7 @@ export default function JoinScreen() {
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
 
-  if (game) return <Redirect href="/lobby" />;
+  if (game) return <Redirect href={hrefForPhase(game.phase)} />;
 
   return (
     <Screen>
@@ -54,9 +55,7 @@ export default function JoinScreen() {
           label="Sit down"
           disabled={code.length !== 4 || playerName.trim().length < 2}
           onPress={() => {
-            if (!joinGame(code)) {
-              setError('Need a name and a four-letter code.');
-            }
+            if (!joinGame(code)) setError('Need a name and a four-letter code.');
           }}
         />
         <Button label="Back" variant="ghost" onPress={() => router.back()} />
