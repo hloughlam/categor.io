@@ -3,12 +3,13 @@ import { useWindowDimensions, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
+import { Panel } from '@/components/Panel';
 import { PlayerRing } from '@/components/PlayerRing';
 import { Screen } from '@/components/Screen';
 import { useGame } from '@/game/GameContext';
 import { packSummary } from '@/game/packs';
 import { hrefForPhase } from '@/game/routes';
-import { colors, layout, radius, spacing } from '@/theme';
+import { layout, spacing } from '@/theme';
 
 const endCopy = {
   first: 'First finish ends the round',
@@ -26,10 +27,10 @@ export default function LobbyScreen() {
   if (game.phase !== 'lobby') return <Redirect href={hrefForPhase(game.phase)} />;
 
   return (
-    <Screen wide>
+    <Screen wide scene="grove">
       <View style={styles.header}>
         <AppText variant="label">Room {game.code}</AppText>
-        <AppText variant="title">The table is set</AppText>
+        <AppText variant="title">The clearing is set</AppText>
         <AppText variant="caption">
           {game.players.length}/{game.settings.playerLimit} players ·{' '}
           {you?.isHost ? 'You are hosting.' : `${game.players.find((player) => player.isHost)?.name ?? 'Host'} is hosting.`}
@@ -48,14 +49,14 @@ export default function LobbyScreen() {
         }
       />
 
-      <View style={styles.panel}>
+      <Panel>
         <AppText variant="label">House rules</AppText>
         <AppText>
           {game.settings.roundCount} rounds · {game.settings.roundSeconds}s · {endCopy[game.settings.roundEndMode]}
         </AppText>
         <AppText variant="caption">{packSummary(game.settings.packIds)}</AppText>
         <AppText variant="caption">{game.categories.map((category) => category.label).join(' · ')}</AppText>
-      </View>
+      </Panel>
 
       <View style={styles.actions}>
         {you?.isHost ? (
@@ -79,14 +80,6 @@ const styles = StyleSheet.create({
   code: {
     alignItems: 'center',
     gap: 2,
-  },
-  panel: {
-    gap: spacing.sm,
-    backgroundColor: colors.inkElevated,
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: radius.lg,
-    padding: spacing.md,
   },
   actions: {
     gap: spacing.sm,

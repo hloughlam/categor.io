@@ -4,11 +4,12 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { LetterTile } from '@/components/LetterTile';
+import { Panel } from '@/components/Panel';
 import { PlayerRing } from '@/components/PlayerRing';
 import { Screen } from '@/components/Screen';
 import { useGame } from '@/game/GameContext';
 import { hrefForPhase } from '@/game/routes';
-import { colors, fonts, layout, radius, spacing } from '@/theme';
+import { colors, fonts, layout, spacing } from '@/theme';
 
 export default function FinalsScreen() {
   const { game, playAgain, leaveGame } = useGame();
@@ -23,9 +24,9 @@ export default function FinalsScreen() {
   const winnerScore = winner ? game.totals[winner.id] ?? 0 : 0;
 
   return (
-    <Screen wide>
+    <Screen wide scene="finale">
       <View style={styles.header}>
-        <AppText variant="label">Final table</AppText>
+        <AppText variant="label">The clearing goes quiet</AppText>
         <AppText variant="title" style={styles.title}>
           {winner?.name ?? 'Someone'} takes the letter
         </AppText>
@@ -42,7 +43,7 @@ export default function FinalsScreen() {
         center={<LetterTile letter={winner?.name?.[0]?.toUpperCase() ?? 'C'} size={88} />}
       />
 
-      <View style={styles.board}>
+      <Panel>
         {ranked.map((player, index) => (
           <View key={player.id} style={styles.row}>
             <AppText variant="stat" style={[styles.place, index === 0 && styles.gold]}>
@@ -58,7 +59,7 @@ export default function FinalsScreen() {
             </AppText>
           </View>
         ))}
-      </View>
+      </Panel>
 
       <View style={styles.actions}>
         <Button label="Play again" onPress={playAgain} />
@@ -78,14 +79,6 @@ const styles = StyleSheet.create({
   },
   sub: {
     textAlign: 'center',
-  },
-  board: {
-    backgroundColor: colors.inkElevated,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.line,
-    padding: spacing.md,
-    gap: spacing.sm,
   },
   row: {
     flexDirection: 'row',

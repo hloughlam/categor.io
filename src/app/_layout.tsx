@@ -1,10 +1,10 @@
-import { Fraunces_400Regular_Italic } from '@expo-google-fonts/fraunces/400Regular_Italic';
-import { Fraunces_600SemiBold } from '@expo-google-fonts/fraunces/600SemiBold';
-import { Fraunces_700Bold } from '@expo-google-fonts/fraunces/700Bold';
 import { Outfit_400Regular } from '@expo-google-fonts/outfit/400Regular';
 import { Outfit_500Medium } from '@expo-google-fonts/outfit/500Medium';
 import { Outfit_600SemiBold } from '@expo-google-fonts/outfit/600SemiBold';
 import { Outfit_700Bold } from '@expo-google-fonts/outfit/700Bold';
+import { PixelifySans_400Regular } from '@expo-google-fonts/pixelify-sans/400Regular';
+import { PixelifySans_600SemiBold } from '@expo-google-fonts/pixelify-sans/600SemiBold';
+import { PixelifySans_700Bold } from '@expo-google-fonts/pixelify-sans/700Bold';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -18,9 +18,9 @@ SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const [loaded, error] = useFonts({
-    Fraunces_400Regular_Italic,
-    Fraunces_600SemiBold,
-    Fraunces_700Bold,
+    PixelifySans_400Regular,
+    PixelifySans_600SemiBold,
+    PixelifySans_700Bold,
     Outfit_400Regular,
     Outfit_500Medium,
     Outfit_600SemiBold,

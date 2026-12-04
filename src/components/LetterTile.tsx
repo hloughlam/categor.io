@@ -1,8 +1,10 @@
-import { StyleSheet, View } from 'react-native';
+import { Image, Platform, StyleSheet, View, type ImageStyle } from 'react-native';
 
-import { colors, fonts, radius } from '@/theme';
+import { colors, fonts } from '@/theme';
 
 import { AppText } from './AppText';
+
+const plaque = require('../../assets/forest/plaque.jpg');
 
 type LetterTileProps = {
   letter: string;
@@ -11,33 +13,52 @@ type LetterTileProps = {
 
 export function LetterTile({ letter, size = 132 }: LetterTileProps) {
   return (
-    <View
-      style={[
-        styles.tile,
-        {
-          width: size,
-          height: size,
-          borderRadius: Math.max(radius.lg, size * 0.22),
-        },
-      ]}>
-      <AppText style={[styles.letter, { fontSize: size * 0.58, lineHeight: size * 0.68 }]}>{letter}</AppText>
+    <View style={[styles.tile, { width: size, height: size }]}>
+      <Image
+        source={plaque}
+        resizeMode="cover"
+        style={[styles.plaque, Platform.OS === 'web' ? pixelated : undefined]}
+      />
+      <AppText
+        style={[
+          styles.letter,
+          {
+            fontSize: size * 0.52,
+            lineHeight: size * 0.62,
+          },
+        ]}>
+        {letter}
+      </AppText>
     </View>
   );
 }
 
+const pixelated = {
+  imageRendering: 'pixelated',
+} as ImageStyle;
+
 const styles = StyleSheet.create({
   tile: {
-    backgroundColor: colors.gold,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: colors.gold,
-    shadowOpacity: 0.35,
-    shadowRadius: 24,
-    shadowOffset: { width: 0, height: 12 },
-    elevation: 8,
+    overflow: 'hidden',
+    borderWidth: 3,
+    borderColor: colors.barkDeep,
+  },
+  plaque: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    width: '100%',
+    height: '100%',
   },
   letter: {
     fontFamily: fonts.display,
-    color: colors.ink,
+    color: colors.cream,
+    textShadowColor: colors.barkDeep,
+    textShadowOffset: { width: 2, height: 2 },
+    textShadowRadius: 0,
   },
 });

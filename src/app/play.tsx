@@ -99,7 +99,7 @@ function PlayRound({ game }: { game: Game }) {
 
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Screen wide>
+      <Screen wide scene="play">
         <RoundBanner round={game.roundNumber} total={game.settings.roundCount} />
 
         <PlayerRing

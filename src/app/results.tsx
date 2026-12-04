@@ -5,13 +5,14 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { LetterTile } from '@/components/LetterTile';
+import { Panel } from '@/components/Panel';
 import { PlayerRing, type RingAnswer } from '@/components/PlayerRing';
 import { RoundBanner } from '@/components/RoundBanner';
 import { Screen } from '@/components/Screen';
 import { useGame } from '@/game/GameContext';
 import { hrefForPhase } from '@/game/routes';
 import type { Game } from '@/game/types';
-import { colors, fonts, layout, radius, spacing } from '@/theme';
+import { colors, fonts, layout, spacing } from '@/theme';
 
 type Stage = 'show' | 'answers' | 'award' | 'summary';
 
@@ -149,7 +150,7 @@ function RevealShow({ game }: { game: Game }) {
   const ranked = [...game.players].sort((a, b) => (awarded[b.id] ?? 0) - (awarded[a.id] ?? 0));
 
   return (
-    <Screen wide>
+    <Screen wide scene="play">
       <RoundBanner round={game.roundNumber} total={game.settings.roundCount} />
 
       <PlayerRing
@@ -176,7 +177,7 @@ function RevealShow({ game }: { game: Game }) {
       />
 
       {stage === 'summary' ? (
-        <View style={styles.board}>
+        <Panel>
           {ranked.map((player, place) => (
             <View key={player.id} style={styles.rankRow}>
               <AppText variant="stat" style={styles.place}>
@@ -189,7 +190,7 @@ function RevealShow({ game }: { game: Game }) {
               <AppText variant="stat">{awarded[player.id] ?? 0}</AppText>
             </View>
           ))}
-        </View>
+        </Panel>
       ) : (
         <AppText variant="caption" style={styles.hint}>
           Unique answers are +2. Matching answers are +1. Blanks and off-letter answers stay at 0.
@@ -226,14 +227,7 @@ const styles = StyleSheet.create({
   },
   hint: {
     textAlign: 'center',
-  },
-  board: {
-    backgroundColor: colors.inkElevated,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.line,
-    padding: spacing.md,
-    gap: spacing.sm,
+    color: colors.creamMuted,
   },
   rankRow: {
     flexDirection: 'row',
