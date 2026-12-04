@@ -8,15 +8,15 @@ export type ForestScene = 'home' | 'grove' | 'play' | 'finale';
 const art = {
   home: require('../../assets/forest/clearing.jpg'),
   grove: require('../../assets/forest/grove.jpg'),
-  play: require('../../assets/forest/grove.jpg'),
+  play: require('../../assets/forest/clearing.jpg'),
   finale: require('../../assets/forest/clearing.jpg'),
 };
 
 const overlay = {
-  home: 'rgba(8, 18, 14, 0.34)',
-  grove: 'rgba(8, 18, 14, 0.46)',
-  play: 'rgba(6, 16, 12, 0.56)',
-  finale: 'rgba(10, 18, 12, 0.36)',
+  home: 'rgba(8, 18, 14, 0.32)',
+  grove: 'rgba(8, 18, 14, 0.44)',
+  play: 'rgba(8, 18, 14, 0.28)',
+  finale: 'rgba(10, 18, 12, 0.32)',
 };
 
 const sparkles: Record<ForestScene, boolean> = {
@@ -27,12 +27,11 @@ const sparkles: Record<ForestScene, boolean> = {
 };
 
 const fireflies = [
-  { left: '12%', top: '28%', delay: 0, size: 3 },
-  { left: '22%', top: '62%', delay: 400, size: 2 },
-  { left: '68%', top: '22%', delay: 800, size: 3 },
-  { left: '78%', top: '48%', delay: 200, size: 2 },
-  { left: '84%', top: '72%', delay: 1100, size: 3 },
-  { left: '40%', top: '18%', delay: 600, size: 2 },
+  { left: '10%', top: '24%', delay: 0, size: 3 },
+  { left: '18%', top: '70%', delay: 400, size: 2 },
+  { left: '82%', top: '20%', delay: 800, size: 3 },
+  { left: '88%', top: '62%', delay: 200, size: 2 },
+  { left: '8%', top: '48%', delay: 1100, size: 3 },
 ] as const;
 
 function Firefly({
@@ -52,7 +51,7 @@ function Firefly({
     const loop = Animated.loop(
       Animated.sequence([
         Animated.delay(delay),
-        Animated.timing(opacity, { toValue: 0.95, duration: 1400, useNativeDriver: Platform.OS !== 'web' }),
+        Animated.timing(opacity, { toValue: 0.9, duration: 1400, useNativeDriver: Platform.OS !== 'web' }),
         Animated.timing(opacity, { toValue: 0.12, duration: 1600, useNativeDriver: Platform.OS !== 'web' }),
       ]),
     );
@@ -77,6 +76,8 @@ function Firefly({
 }
 
 export function ForestBackground({ scene }: { scene: ForestScene }) {
+  const glade = scene === 'play' || scene === 'finale' || scene === 'home';
+
   return (
     <View pointerEvents="none" style={styles.root}>
       <Image
@@ -85,6 +86,7 @@ export function ForestBackground({ scene }: { scene: ForestScene }) {
         style={[styles.image, Platform.OS === 'web' ? pixelated : undefined]}
       />
       <View style={[styles.wash, { backgroundColor: overlay[scene] }]} />
+      {glade ? <View style={[styles.glade, scene === 'play' && styles.gladePlay]} /> : null}
       {sparkles[scene]
         ? fireflies.map((fly) => <Firefly key={`${fly.left}-${fly.top}`} {...fly} />)
         : null}
@@ -113,6 +115,22 @@ const styles = StyleSheet.create({
   },
   wash: {
     ...StyleSheet.absoluteFill,
+  },
+  glade: {
+    position: 'absolute',
+    top: '8%',
+    left: '10%',
+    right: '10%',
+    height: '62%',
+    borderRadius: 999,
+    backgroundColor: 'rgba(10, 22, 16, 0.34)',
+  },
+  gladePlay: {
+    top: '4%',
+    left: '6%',
+    right: '6%',
+    height: '78%',
+    backgroundColor: 'rgba(10, 22, 16, 0.46)',
   },
   firefly: {
     position: 'absolute',

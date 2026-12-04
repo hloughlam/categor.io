@@ -29,8 +29,9 @@ export default function HomeScreen() {
     <Screen scene="home">
       <PlayerRing
         players={previewPlayers}
-        size={260}
-        avatarSize={42}
+        width={360}
+        height={210}
+        avatarSize={36}
         center={<LetterTile letter="C" size={88} />}
       />
 

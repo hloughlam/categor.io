@@ -6,10 +6,11 @@ import { Button } from '@/components/Button';
 import { Panel } from '@/components/Panel';
 import { PlayerRing } from '@/components/PlayerRing';
 import { Screen } from '@/components/Screen';
+import { conferenceTableSize } from '@/components/tableLayout';
 import { useGame } from '@/game/GameContext';
 import { packSummary } from '@/game/packs';
 import { hrefForPhase } from '@/game/routes';
-import { layout, spacing } from '@/theme';
+import { spacing } from '@/theme';
 
 const endCopy = {
   first: 'First finish ends the round',
@@ -19,9 +20,9 @@ const endCopy = {
 
 export default function LobbyScreen() {
   const { game, startRound, leaveGame } = useGame();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const you = game?.players.find((player) => player.isYou);
-  const ringSize = Math.min(width - 48, width >= layout.wideBreakpoint ? 420 : 320);
+  const table = conferenceTableSize(width, height, 'lobby');
 
   if (!game) return <Redirect href="/" />;
   if (game.phase !== 'lobby') return <Redirect href={hrefForPhase(game.phase)} />;
@@ -39,8 +40,9 @@ export default function LobbyScreen() {
 
       <PlayerRing
         players={game.players}
-        size={ringSize}
-        avatarSize={width >= layout.wideBreakpoint ? 56 : 46}
+        width={table.width}
+        height={table.height}
+        avatarSize={table.wide ? 64 : 48}
         center={
           <View style={styles.code}>
             <AppText variant="label">Room</AppText>
