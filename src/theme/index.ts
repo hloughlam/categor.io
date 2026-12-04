@@ -59,7 +59,7 @@ export const fonts = {
 
 export const layout = {
   maxWidth: 620,
-  wideMax: 900,
+  wideMax: 1240,
   wideBreakpoint: 820,
 } as const;
 

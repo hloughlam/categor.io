@@ -9,11 +9,12 @@ import { PlayerRing } from '@/components/PlayerRing';
 import { RoundBanner } from '@/components/RoundBanner';
 import { Screen } from '@/components/Screen';
 import { TextField } from '@/components/TextField';
+import { conferenceTableSize } from '@/components/tableLayout';
 import { graceSeconds } from '@/game/catalog';
 import { useGame } from '@/game/GameContext';
 import { hrefForPhase } from '@/game/routes';
 import type { Game } from '@/game/types';
-import { colors, fonts, layout, spacing } from '@/theme';
+import { colors, fonts, spacing } from '@/theme';
 
 function formatTime(seconds: number) {
   const mins = Math.floor(seconds / 60);
@@ -32,14 +33,14 @@ export default function PlayScreen() {
 
 function PlayRound({ game }: { game: Game }) {
   const { setAnswer, finishRound } = useGame();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const duration = game.settings.roundSeconds;
   const extra = graceSeconds(game.settings.roundEndMode);
   const [remaining, setRemaining] = useState<number>(duration);
   const [grace, setGrace] = useState<number | null>(null);
   const endingRef = useRef(false);
   const finishRoundRef = useRef(finishRound);
-  const ringSize = Math.min(width - 48, width >= layout.wideBreakpoint ? 400 : 300);
+  const table = conferenceTableSize(width, height, 'play');
 
   useEffect(() => {
     finishRoundRef.current = finishRound;
@@ -99,16 +100,17 @@ function PlayRound({ game }: { game: Game }) {
 
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Screen wide scene="play">
+      <Screen wide scene="play" contentStyle={styles.screen}>
         <RoundBanner round={game.roundNumber} total={game.settings.roundCount} />
 
         <PlayerRing
           players={game.players}
-          size={ringSize}
-          avatarSize={width >= layout.wideBreakpoint ? 52 : 42}
+          width={table.width}
+          height={table.height}
+          avatarSize={table.wide ? 62 : 44}
           center={
             <View style={styles.center}>
-              <LetterTile letter={game.letter} size={width >= layout.wideBreakpoint ? 108 : 88} />
+              <LetterTile letter={game.letter} size={table.wide ? 148 : 104} />
               <AppText style={[styles.clock, remaining <= 10 && grace == null && styles.clockHot]}>
                 {clockLabel} {formatTime(clock)}
               </AppText>
@@ -121,20 +123,21 @@ function PlayRound({ game }: { game: Game }) {
           {grace != null ? ` Everyone else has ${grace}s.` : ''}
         </AppText>
 
-        <View style={styles.form}>
+        <View style={[styles.form, table.wide && styles.formWide]}>
           {game.categories.map((category) => {
             const value = game.answers.you?.[category.id] ?? '';
             return (
-              <TextField
-                key={category.id}
-                label={category.label}
-                placeholder={`Starts with ${game.letter}`}
-                autoCapitalize="words"
-                editable={!locked}
-                filled={value.trim().length > 0}
-                value={value}
-                onChangeText={(text) => setAnswer(category.id, text)}
-              />
+              <View key={category.id} style={table.wide ? styles.field : undefined}>
+                <TextField
+                  label={category.label}
+                  placeholder={`Starts with ${game.letter}`}
+                  autoCapitalize="words"
+                  editable={!locked}
+                  filled={value.trim().length > 0}
+                  value={value}
+                  onChangeText={(text) => setAnswer(category.id, text)}
+                />
+              </View>
             );
           })}
         </View>
@@ -159,15 +162,22 @@ const styles = StyleSheet.create({
   flex: {
     flex: 1,
   },
+  screen: {
+    gap: spacing.md,
+    maxWidth: 1240,
+  },
   center: {
     alignItems: 'center',
     gap: spacing.sm,
   },
   clock: {
-    fontFamily: fonts.bold,
-    fontSize: 18,
+    fontFamily: fonts.display,
+    fontSize: 28,
     color: colors.cream,
-    letterSpacing: 0.6,
+    letterSpacing: 0.8,
+    textShadowColor: 'rgba(8, 18, 14, 0.9)',
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 6,
   },
   clockHot: {
     color: colors.coral,
@@ -177,5 +187,13 @@ const styles = StyleSheet.create({
   },
   form: {
     gap: spacing.md,
+  },
+  formWide: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+  },
+  field: {
+    width: '48%',
   },
 });

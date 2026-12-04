@@ -9,12 +9,13 @@ import { Panel } from '@/components/Panel';
 import { PlayerRing, type RingAnswer } from '@/components/PlayerRing';
 import { RoundBanner } from '@/components/RoundBanner';
 import { Screen } from '@/components/Screen';
+import { conferenceTableSize } from '@/components/tableLayout';
 import { useGame } from '@/game/GameContext';
 import { hrefForPhase } from '@/game/routes';
 import type { Game } from '@/game/types';
-import { colors, fonts, layout, spacing } from '@/theme';
+import { colors, fonts, spacing } from '@/theme';
 
-type Stage = 'show' | 'answers' | 'award' | 'summary';
+type Stage = 'show' | 'answers' | 'read' | 'award' | 'summary';
 
 export default function ResultsScreen() {
   const { game } = useGame();
@@ -28,7 +29,7 @@ export default function ResultsScreen() {
 
 function RevealShow({ game }: { game: Game }) {
   const { continueAfterReveal, leaveGame } = useGame();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
   const [index, setIndex] = useState(0);
   const [stage, setStage] = useState<Stage>('show');
   const [visible, setVisible] = useState<Record<string, boolean>>({});
@@ -36,7 +37,7 @@ function RevealShow({ game }: { game: Game }) {
   const [pops, setPops] = useState<Record<string, { points: number; token: number }>>({});
   const tokenRef = useRef(0);
   const awardedCategories = useRef(new Set<number>());
-  const ringSize = Math.min(width - 32, width >= layout.wideBreakpoint ? 460 : 340);
+  const table = conferenceTableSize(width, height, 'reveal');
   const category = game.categories[index];
   const last = index >= game.categories.length - 1;
   const finalRound = game.roundNumber >= game.settings.roundCount;
@@ -56,10 +57,8 @@ function RevealShow({ game }: { game: Game }) {
           (item) => item.categoryId === categoryId && item.playerId === player.id,
         );
         const points = row?.points ?? 0;
-        if (points > 0) {
-          next[player.id] = (next[player.id] ?? 0) + points;
-          nextPops[player.id] = { points, token };
-        }
+        next[player.id] = (next[player.id] ?? 0) + points;
+        nextPops[player.id] = { points, token };
       }
       return next;
     });
@@ -76,16 +75,17 @@ function RevealShow({ game }: { game: Game }) {
         text: row?.answer ?? '',
         visible: Boolean(visible[player.id]),
         points: row?.points,
+        reason: row?.reason,
       };
     }
     return next;
   }, [category.id, game, visible]);
 
   useEffect(() => {
-    if (stage === 'summary') return undefined;
+    if (stage === 'summary' || stage === 'award') return undefined;
 
     if (stage === 'show') {
-      const timer = setTimeout(() => setStage('answers'), 800);
+      const timer = setTimeout(() => setStage('answers'), 900);
       return () => clearTimeout(timer);
     }
 
@@ -97,34 +97,21 @@ function RevealShow({ game }: { game: Game }) {
         cursor += 1;
         if (!id) {
           clearInterval(timer);
-          setStage('award');
+          setStage('read');
           return;
         }
         setVisible((current) => ({ ...current, [id]: true }));
-      }, 260);
+      }, 520);
       return () => clearInterval(timer);
     }
 
-    const awardTimer = setTimeout(() => {
+    const readTimer = setTimeout(() => {
       applyCategory(index);
-    }, 200);
+      setStage('award');
+    }, 2600);
 
-    const advanceTimer = setTimeout(() => {
-      if (last) {
-        setStage('summary');
-        return;
-      }
-      setIndex((current) => current + 1);
-      setVisible({});
-      setPops({});
-      setStage('show');
-    }, 1700);
-
-    return () => {
-      clearTimeout(awardTimer);
-      clearTimeout(advanceTimer);
-    };
-  }, [applyCategory, game.players, index, last, stage]);
+    return () => clearTimeout(readTimer);
+  }, [applyCategory, game.players, index, stage]);
 
   const skipToSummary = () => {
     for (let categoryIndex = index; categoryIndex < game.categories.length; categoryIndex += 1) {
@@ -134,13 +121,13 @@ function RevealShow({ game }: { game: Game }) {
     setStage('summary');
   };
 
-  const skip = () => {
-    if (stage === 'summary') return;
+  const nextCategory = () => {
+    applyCategory(index);
     if (last) {
-      skipToSummary();
+      setVisible(Object.fromEntries(game.players.map((player) => [player.id, true])));
+      setStage('summary');
       return;
     }
-    applyCategory(index);
     setIndex((current) => current + 1);
     setVisible({});
     setPops({});
@@ -148,6 +135,7 @@ function RevealShow({ game }: { game: Game }) {
   };
 
   const ranked = [...game.players].sort((a, b) => (awarded[b.id] ?? 0) - (awarded[a.id] ?? 0));
+  const readyToAdvance = stage === 'award' || stage === 'read';
 
   return (
     <Screen wide scene="play">
@@ -155,18 +143,18 @@ function RevealShow({ game }: { game: Game }) {
 
       <PlayerRing
         players={game.players}
-        size={ringSize}
-        avatarSize={width >= layout.wideBreakpoint ? 52 : 40}
+        width={table.width}
+        height={table.height}
+        avatarSize={table.wide ? 64 : 46}
         scores={awarded}
         answers={stage === 'show' || stage === 'summary' ? undefined : answers}
         pops={pops}
+        scored={stage === 'award'}
         center={
           <View style={styles.center}>
-            <LetterTile letter={game.letter} size={84} />
+            <LetterTile letter={game.letter} size={table.wide ? 132 : 96} />
             {stage !== 'summary' ? (
-              <AppText variant="label" style={styles.category}>
-                {category.label}
-              </AppText>
+              <AppText style={styles.category}>{category.label}</AppText>
             ) : (
               <AppText variant="label" style={styles.category}>
                 Round {game.roundNumber} locked in
@@ -193,7 +181,11 @@ function RevealShow({ game }: { game: Game }) {
         </Panel>
       ) : (
         <AppText variant="caption" style={styles.hint}>
-          Unique answers are +2. Matching answers are +1. Blanks and off-letter answers stay at 0.
+          {stage === 'show'
+            ? `Category ${index + 1} of ${game.categories.length}`
+            : stage === 'answers' || stage === 'read'
+              ? 'Read the table. Unique is +2. Matching is +1.'
+              : 'Points are locked for this category.'}
         </AppText>
       )}
 
@@ -205,8 +197,12 @@ function RevealShow({ game }: { game: Game }) {
           />
         ) : (
           <>
-            <Button label={last ? 'Skip to summary' : 'Next category'} variant="secondary" onPress={skip} />
-            {!last ? <Button label="Skip to summary" variant="ghost" onPress={skipToSummary} /> : null}
+            <Button
+              label={last ? 'See round scores' : 'Next category'}
+              disabled={!readyToAdvance}
+              onPress={nextCategory}
+            />
+            <Button label="Skip to summary" variant="ghost" onPress={skipToSummary} />
           </>
         )}
         <Button label="Leave table" variant="ghost" onPress={leaveGame} />
@@ -219,11 +215,17 @@ const styles = StyleSheet.create({
   center: {
     alignItems: 'center',
     gap: spacing.sm,
-    maxWidth: 160,
+    maxWidth: 220,
   },
   category: {
     color: colors.gold,
     textAlign: 'center',
+    fontFamily: fonts.semibold,
+    fontSize: 22,
+    lineHeight: 28,
+    textShadowColor: 'rgba(8, 18, 14, 0.9)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 5,
   },
   hint: {
     textAlign: 'center',

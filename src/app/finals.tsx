@@ -7,14 +7,15 @@ import { LetterTile } from '@/components/LetterTile';
 import { Panel } from '@/components/Panel';
 import { PlayerRing } from '@/components/PlayerRing';
 import { Screen } from '@/components/Screen';
+import { conferenceTableSize } from '@/components/tableLayout';
 import { useGame } from '@/game/GameContext';
 import { hrefForPhase } from '@/game/routes';
-import { colors, fonts, layout, spacing } from '@/theme';
+import { colors, fonts, spacing } from '@/theme';
 
 export default function FinalsScreen() {
   const { game, playAgain, leaveGame } = useGame();
-  const { width } = useWindowDimensions();
-  const ringSize = Math.min(width - 48, width >= layout.wideBreakpoint ? 420 : 320);
+  const { width, height } = useWindowDimensions();
+  const table = conferenceTableSize(width, height, 'finale');
 
   if (!game) return <Redirect href="/" />;
   if (game.phase !== 'finals') return <Redirect href={hrefForPhase(game.phase)} />;
@@ -37,10 +38,11 @@ export default function FinalsScreen() {
 
       <PlayerRing
         players={game.players}
-        size={ringSize}
-        avatarSize={52}
+        width={table.width}
+        height={table.height}
+        avatarSize={table.wide ? 64 : 48}
         scores={game.totals}
-        center={<LetterTile letter={winner?.name?.[0]?.toUpperCase() ?? 'C'} size={88} />}
+        center={<LetterTile letter={winner?.name?.[0]?.toUpperCase() ?? 'C'} size={table.wide ? 128 : 92} />}
       />
 
       <Panel>
