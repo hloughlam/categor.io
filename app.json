@@ -32,7 +32,8 @@
           "backgroundColor": "#100D14",
           "image": "./assets/splash-icon.png"
         }
-      ]
+      ],
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true
