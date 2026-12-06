@@ -25,15 +25,12 @@ export function Pill({ label, selected, onPress, disabled }: PillProps) {
 const styles = StyleSheet.create({
   pill: {
     borderRadius: radius.pill,
-    borderWidth: 3,
-    borderColor: colors.bark,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-    backgroundColor: colors.panel,
+    backgroundColor: colors.hud,
   },
   selected: {
     backgroundColor: colors.gold,
-    borderColor: colors.barkDeep,
   },
   disabled: {
     opacity: 0.6,
@@ -44,7 +41,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   selectedLabel: {
-    color: colors.barkDeep,
+    color: colors.ink,
     fontFamily: fonts.semibold,
   },
 });

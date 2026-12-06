@@ -111,7 +111,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   title: {
-    fontFamily: fonts.display,
+    fontFamily: fonts.bold,
     fontSize: 36,
     lineHeight: 42,
     textAlign: 'center',

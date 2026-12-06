@@ -153,7 +153,6 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   packOn: {
-    borderColor: colors.gold,
     backgroundColor: colors.inkSoft,
   },
   packName: {

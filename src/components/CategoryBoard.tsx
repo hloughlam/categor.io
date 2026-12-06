@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { Platform, StyleSheet, TextInput, View, type TextStyle } from 'react-native';
 
 import type { Category } from '@/game/types';
 import { colors, fonts, layout, radius, spacing } from '@/theme';
@@ -32,71 +32,77 @@ export function CategoryBoard({
   const [active, setActive] = useState<string | null>(null);
 
   return (
-    <View style={styles.grid}>
-      {categories.map((category) => {
-        const value = values[category.id] ?? '';
-        const filled = value.trim().length > 0;
-        const focused = active === category.id;
+    <View style={styles.board}>
+      <View style={styles.grid}>
+        {categories.map((category) => {
+          const value = values[category.id] ?? '';
+          const filled = value.trim().length > 0;
+          const focused = active === category.id;
 
-        return (
-          <View key={category.id} style={[styles.cell, { width: `${100 / columns}%` }]}>
-            <View
-              style={[
-                styles.tile,
-                filled && styles.tileFilled,
-                focused && styles.tileActive,
-                locked && styles.tileLocked,
-              ]}>
-              <View style={styles.header}>
-                <AppText style={styles.label} numberOfLines={1}>
-                  {category.label}
-                </AppText>
-                {filled ? <View style={styles.done} /> : <View style={styles.todo} />}
+          return (
+            <View key={category.id} style={[styles.cell, { width: `${100 / columns}%` }]}>
+              <View
+                style={[
+                  styles.tile,
+                  filled && styles.tileFilled,
+                  focused && styles.tileActive,
+                  locked && styles.tileLocked,
+                ]}>
+                <View style={styles.header}>
+                  <AppText variant="label" style={styles.label} numberOfLines={1}>
+                    {category.label}
+                  </AppText>
+                  <View style={[styles.pip, filled && styles.pipOn]} />
+                </View>
+                <TextInput
+                  value={value}
+                  editable={!locked}
+                  autoCapitalize="words"
+                  autoCorrect={false}
+                  placeholder={`${letter}…`}
+                  placeholderTextColor={colors.muted}
+                  onFocus={() => setActive(category.id)}
+                  onBlur={() => setActive((current) => (current === category.id ? null : current))}
+                  onChangeText={(text) => onChange(category.id, text)}
+                  style={[styles.input, Platform.OS === 'web' ? webInput : undefined]}
+                />
               </View>
-              <TextInput
-                value={value}
-                editable={!locked}
-                autoCapitalize="words"
-                autoCorrect={false}
-                placeholder={`${letter}…`}
-                placeholderTextColor={colors.muted}
-                onFocus={() => setActive(category.id)}
-                onBlur={() => setActive((current) => (current === category.id ? null : current))}
-                onChangeText={(text) => onChange(category.id, text)}
-                style={styles.input}
-              />
             </View>
-          </View>
-        );
-      })}
+          );
+        })}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  board: {
+    backgroundColor: colors.hud,
+    borderRadius: radius.md,
+    padding: 6,
+  },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    marginHorizontal: -6,
   },
   cell: {
     padding: 6,
   },
   tile: {
-    backgroundColor: colors.hud,
-    borderWidth: 3,
-    borderColor: colors.line,
-    borderRadius: radius.md,
+    backgroundColor: colors.ink,
+    borderRadius: radius.sm,
     padding: spacing.sm,
     gap: spacing.sm,
-    minHeight: 108,
+    minHeight: 104,
+    borderWidth: 1,
+    borderColor: 'transparent',
   },
   tileActive: {
-    borderColor: colors.gold,
     backgroundColor: colors.inkSoft,
+    borderColor: colors.gold,
   },
   tileFilled: {
-    borderColor: colors.goldDeep,
+    backgroundColor: colors.inkElevated,
   },
   tileLocked: {
     opacity: 0.7,
@@ -108,33 +114,27 @@ const styles = StyleSheet.create({
   },
   label: {
     flex: 1,
-    fontFamily: fonts.semibold,
-    fontSize: 12,
-    lineHeight: 16,
-    letterSpacing: 1,
-    textTransform: 'uppercase',
-    color: colors.gold,
   },
-  todo: {
-    width: 10,
-    height: 10,
-    borderWidth: 2,
-    borderColor: colors.line,
-    backgroundColor: colors.ink,
+  pip: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: colors.line,
   },
-  done: {
-    width: 10,
-    height: 10,
-    backgroundColor: colors.mint,
+  pipOn: {
+    backgroundColor: colors.gold,
   },
   input: {
-    minHeight: 48,
-    borderWidth: 2,
-    borderColor: colors.inkElevated,
-    backgroundColor: colors.ink,
+    minHeight: 44,
+    backgroundColor: 'transparent',
+    borderWidth: 0,
     color: colors.cream,
     fontFamily: fonts.medium,
     fontSize: 18,
-    paddingHorizontal: spacing.sm,
+    paddingHorizontal: 0,
   },
 });
+
+const webInput = {
+  outlineWidth: 0,
+} as TextStyle;

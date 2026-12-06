@@ -6,17 +6,24 @@ import { colors } from '@/theme';
 export type ForestScene = 'home' | 'grove' | 'play' | 'finale';
 
 const art = {
-  home: require('../../assets/forest/clearing.jpg'),
-  grove: require('../../assets/forest/grove.jpg'),
-  play: require('../../assets/forest/clearing.jpg'),
-  finale: require('../../assets/forest/clearing.jpg'),
+  home: require('../../assets/forest/night-glade.jpg'),
+  grove: require('../../assets/forest/night-glade.jpg'),
+  play: require('../../assets/forest/night-glade.jpg'),
+  finale: require('../../assets/forest/night-glade.jpg'),
 };
 
 const overlay = {
-  home: 'rgba(8, 18, 14, 0.38)',
-  grove: 'rgba(8, 18, 14, 0.48)',
-  play: 'rgba(6, 14, 11, 0.42)',
-  finale: 'rgba(8, 16, 12, 0.4)',
+  home: 'rgba(4, 12, 9, 0.12)',
+  grove: 'rgba(4, 12, 9, 0.18)',
+  play: 'rgba(4, 10, 8, 0.10)',
+  finale: 'rgba(4, 12, 9, 0.14)',
+};
+
+const artOffset: Record<ForestScene, number> = {
+  home: 0,
+  grove: 36,
+  play: 36,
+  finale: 28,
 };
 
 const sparkles: Record<ForestScene, boolean> = {
@@ -27,11 +34,20 @@ const sparkles: Record<ForestScene, boolean> = {
 };
 
 const fireflies = [
-  { left: '8%', top: '22%', delay: 0, size: 3 },
-  { left: '12%', top: '70%', delay: 400, size: 2 },
-  { left: '86%', top: '18%', delay: 800, size: 3 },
-  { left: '90%', top: '64%', delay: 200, size: 2 },
-  { left: '6%', top: '48%', delay: 1100, size: 3 },
+  { left: '7%', top: '28%', delay: 0, size: 3 },
+  { left: '11%', top: '72%', delay: 500, size: 2 },
+  { left: '93%', top: '48%', delay: 900, size: 3 },
+  { left: '91%', top: '66%', delay: 200, size: 2 },
+] as const;
+
+const skyStars = [
+  { left: '8%', top: 8, size: 1 },
+  { left: '18%', top: 20, size: 2 },
+  { left: '34%', top: 11, size: 1 },
+  { left: '52%', top: 16, size: 1 },
+  { left: '67%', top: 7, size: 2 },
+  { left: '81%', top: 18, size: 1 },
+  { left: '94%', top: 10, size: 1 },
 ] as const;
 
 function Firefly({
@@ -52,7 +68,7 @@ function Firefly({
       Animated.sequence([
         Animated.delay(delay),
         Animated.timing(opacity, {
-          toValue: 0.9,
+          toValue: 0.85,
           duration: 1400,
           useNativeDriver: Platform.OS !== 'web',
         }),
@@ -84,17 +100,29 @@ function Firefly({
 }
 
 export function ForestBackground({ scene }: { scene: ForestScene }) {
-  const focused = scene === 'play' || scene === 'finale';
-
   return (
     <View pointerEvents="none" style={styles.root}>
       <Image
         source={art[scene]}
         resizeMode="cover"
-        style={[styles.image, Platform.OS === 'web' ? pixelated : undefined]}
+        style={[
+          styles.image,
+          { top: artOffset[scene] },
+          Platform.OS === 'web' ? pixelated : undefined,
+        ]}
       />
+      {artOffset[scene] > 0
+        ? skyStars.map((star) => (
+            <View
+              key={`${star.left}-${star.top}`}
+              style={[
+                styles.star,
+                { left: star.left, top: star.top, width: star.size, height: star.size },
+              ]}
+            />
+          ))
+        : null}
       <View style={[styles.wash, { backgroundColor: overlay[scene] }]} />
-      {focused ? <View style={styles.stageDim} /> : null}
       {sparkles[scene]
         ? fireflies.map((fly) => <Firefly key={`${fly.left}-${fly.top}`} {...fly} />)
         : null}
@@ -110,7 +138,7 @@ const styles = StyleSheet.create({
   root: {
     ...StyleSheet.absoluteFill,
     overflow: 'hidden',
-    backgroundColor: colors.ink,
+    backgroundColor: '#0A1730',
   },
   image: {
     position: 'absolute',
@@ -124,17 +152,13 @@ const styles = StyleSheet.create({
   wash: {
     ...StyleSheet.absoluteFill,
   },
-  stageDim: {
-    position: 'absolute',
-    top: '3%',
-    left: '4%',
-    right: '4%',
-    bottom: '3%',
-    borderRadius: 16,
-    backgroundColor: 'rgba(6, 14, 11, 0.58)',
-  },
   firefly: {
     position: 'absolute',
     backgroundColor: colors.gold,
+  },
+  star: {
+    position: 'absolute',
+    backgroundColor: colors.cream,
+    opacity: 0.55,
   },
 });

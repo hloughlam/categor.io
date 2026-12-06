@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Animated, Platform, StyleSheet, View } from 'react-native';
 
 import type { Player, ScoreReason } from '@/game/types';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { colors, fonts, motion, radius, spacing } from '@/theme';
 
 import { AppText } from './AppText';
 import { Avatar } from './Avatar';
@@ -17,10 +17,10 @@ const classification: Record<
   ScoreReason,
   { label: string; points: string; color: string; fill: string }
 > = {
-  unique: { label: 'UNIQUE', points: '+2', color: colors.gold, fill: 'rgba(230, 193, 90, 0.16)' },
-  shared: { label: 'MATCH', points: '+1', color: colors.mint, fill: 'rgba(111, 207, 151, 0.14)' },
-  empty: { label: 'BLANK', points: '0', color: colors.creamMuted, fill: 'rgba(12, 28, 20, 0.4)' },
-  invalid: { label: 'INVALID', points: '0', color: colors.coral, fill: 'rgba(224, 122, 61, 0.12)' },
+  unique: { label: 'UNIQUE', points: '+2', color: colors.gold, fill: 'rgba(212, 180, 90, 0.14)' },
+  shared: { label: 'MATCH', points: '+1', color: colors.mint, fill: 'rgba(111, 191, 144, 0.12)' },
+  empty: { label: 'BLANK', points: '0', color: colors.creamMuted, fill: 'rgba(8, 18, 14, 0.35)' },
+  invalid: { label: 'INVALID', points: '0', color: colors.coral, fill: 'rgba(212, 115, 58, 0.12)' },
 };
 
 function AnswerTile({
@@ -49,12 +49,12 @@ function AnswerTile({
     Animated.parallel([
       Animated.timing(opacity, {
         toValue: 1,
-        duration: 380,
+        duration: motion.enter,
         useNativeDriver: Platform.OS !== 'web',
       }),
       Animated.timing(translateY, {
         toValue: 0,
-        duration: 380,
+        duration: motion.enter,
         useNativeDriver: Platform.OS !== 'web',
       }),
     ]).start();
@@ -75,7 +75,7 @@ function AnswerTile({
       }),
       Animated.timing(stampOpacity, {
         toValue: 1,
-        duration: 220,
+        duration: motion.stamp,
         useNativeDriver: Platform.OS !== 'web',
       }),
     ]).start();
@@ -85,26 +85,30 @@ function AnswerTile({
     <Animated.View
       style={[
         styles.tile,
-        classified && { borderColor: mark.color, backgroundColor: mark.fill },
+        classified && { backgroundColor: mark.fill },
         { opacity, transform: [{ translateY }] },
       ]}>
-      <View style={styles.who}>
-        <Avatar player={player} size={36} highlighted={player.isYou} />
-        <AppText style={styles.whoName} numberOfLines={1}>
-          {player.name}
-        </AppText>
+      <View style={[styles.pip, { backgroundColor: player.color }]} />
+      <View style={styles.body}>
+        <View style={styles.who}>
+          <Avatar player={player} size={36} highlighted={player.isYou} />
+          <AppText style={styles.whoName} numberOfLines={1}>
+            {player.name}
+          </AppText>
+        </View>
+        <AppText style={styles.answer}>{row.text.trim() || '—'}</AppText>
+        {classified ? (
+          <Animated.View
+            style={[
+              styles.stamp,
+              { backgroundColor: mark.color, opacity: stampOpacity, transform: [{ scale: stamp }] },
+            ]}>
+            <AppText variant="stamp" style={styles.stampLabel}>
+              {mark.label} {mark.points}
+            </AppText>
+          </Animated.View>
+        ) : null}
       </View>
-      <AppText style={styles.answer}>{row.text.trim() || '—'}</AppText>
-      {classified ? (
-        <Animated.View
-          style={[
-            styles.stamp,
-            { borderColor: mark.color, opacity: stampOpacity, transform: [{ scale: stamp }] },
-          ]}>
-          <AppText style={[styles.stampLabel, { color: mark.color }]}>{mark.label}</AppText>
-          <AppText style={[styles.stampPoints, { color: mark.color }]}>{mark.points}</AppText>
-        </Animated.View>
-      ) : null}
     </Animated.View>
   );
 }
@@ -156,10 +160,16 @@ const styles = StyleSheet.create({
   },
   tile: {
     minHeight: 148,
+    flexDirection: 'row',
     backgroundColor: colors.hud,
-    borderWidth: 3,
-    borderColor: colors.line,
     borderRadius: radius.md,
+    overflow: 'hidden',
+  },
+  pip: {
+    width: 5,
+  },
+  body: {
+    flex: 1,
     padding: spacing.md,
     gap: spacing.sm,
   },
@@ -182,21 +192,12 @@ const styles = StyleSheet.create({
   },
   stamp: {
     alignSelf: 'flex-start',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    borderWidth: 2,
     paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingVertical: 5,
+    borderRadius: 4,
     marginTop: 'auto',
   },
   stampLabel: {
-    fontFamily: fonts.display,
-    fontSize: 16,
-    letterSpacing: 1,
-  },
-  stampPoints: {
-    fontFamily: fonts.bold,
-    fontSize: 16,
+    color: colors.ink,
   },
 });

@@ -13,7 +13,15 @@ type LetterTileProps = {
 
 export function LetterTile({ letter, size = 132 }: LetterTileProps) {
   return (
-    <View style={[styles.tile, { width: size, height: size }]}>
+    <View
+      style={[
+        styles.tile,
+        {
+          width: size,
+          height: size,
+          shadowRadius: size * 0.22,
+        },
+      ]}>
       <Image
         source={plaque}
         resizeMode="cover"
@@ -23,8 +31,8 @@ export function LetterTile({ letter, size = 132 }: LetterTileProps) {
         style={[
           styles.letter,
           {
-            fontSize: size * 0.52,
-            lineHeight: size * 0.62,
+            fontSize: Math.round(size * 0.38),
+            lineHeight: Math.round(size * 0.5),
           },
         ]}>
         {letter}
@@ -42,8 +50,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
-    borderWidth: 3,
-    borderColor: colors.barkDeep,
+    borderWidth: 2,
+    borderColor: colors.gold,
+    shadowColor: colors.gold,
+    shadowOpacity: 0.45,
+    shadowOffset: { width: 0, height: 0 },
+    elevation: 8,
   },
   plaque: {
     position: 'absolute',

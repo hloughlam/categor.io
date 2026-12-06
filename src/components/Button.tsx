@@ -37,34 +37,29 @@ export function Button({ label, onPress, variant = 'primary', disabled, style }:
 
 const styles = StyleSheet.create({
   base: {
-    minHeight: 56,
+    minHeight: 52,
     borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.lg,
-    borderWidth: 3,
   },
   primary: {
     backgroundColor: colors.gold,
-    borderColor: colors.barkDeep,
   },
   primaryActive: {
     backgroundColor: colors.goldDeep,
   },
   secondary: {
     backgroundColor: colors.panel,
-    borderColor: colors.bark,
   },
   secondaryActive: {
     backgroundColor: colors.inkSoft,
   },
   ghost: {
     backgroundColor: 'transparent',
-    borderColor: 'transparent',
   },
   ghostActive: {
-    backgroundColor: colors.panel,
-    borderColor: colors.bark,
+    backgroundColor: colors.hud,
   },
   disabled: {
     opacity: 0.45,
@@ -75,7 +70,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.2,
   },
   primaryLabel: {
-    color: colors.barkDeep,
+    color: colors.ink,
   },
   mutedLabel: {
     color: colors.cream,

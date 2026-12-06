@@ -1,26 +1,27 @@
 export const colors = {
-  ink: '#0F1C16',
-  inkElevated: '#173226',
-  inkSoft: '#1E3D2E',
-  line: '#3E6A4E',
-  cream: '#F6ECD4',
-  creamMuted: '#E8D9B0',
-  muted: '#D7C89A',
-  gold: '#E6C15A',
-  goldDeep: '#C4922A',
-  coral: '#E07A3D',
-  coralDeep: '#C45E28',
-  mint: '#6FCF97',
-  lilac: '#C4B5FD',
-  sky: '#7DD3FC',
-  rose: '#FB7185',
-  bark: '#4A2F1C',
-  barkDeep: '#2A1A0E',
-  moss: '#2F6B45',
-  overlay: 'rgba(8, 18, 14, 0.52)',
-  panel: 'rgba(12, 28, 20, 0.88)',
-  stage: 'rgba(8, 16, 12, 0.78)',
-  hud: 'rgba(10, 20, 15, 0.92)',
+  ink: '#06110C',
+  inkElevated: '#0C1C16',
+  inkSoft: '#15261D',
+  line: '#1C3328',
+  cream: '#F3EBD4',
+  creamMuted: '#C9C0A4',
+  muted: '#8AA58A',
+  gold: '#D4B45A',
+  goldDeep: '#B8923A',
+  coral: '#D4733A',
+  coralDeep: '#B85A28',
+  mint: '#6FBF90',
+  lilac: '#B5A6E8',
+  sky: '#6EC4E8',
+  rose: '#E07A8A',
+  bark: '#3A2818',
+  barkDeep: '#24160C',
+  moss: '#3E6A4E',
+  sage: '#8AA58A',
+  overlay: 'rgba(4, 12, 9, 0.16)',
+  panel: 'rgba(8, 20, 15, 0.82)',
+  stage: 'rgba(6, 16, 12, 0.58)',
+  hud: 'rgba(8, 18, 14, 0.88)',
   white: '#FFFFFF',
 } as const;
 
@@ -43,20 +44,18 @@ export const spacing = {
 } as const;
 
 export const radius = {
-  sm: 4,
-  md: 6,
-  lg: 8,
-  pill: 8,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  pill: 12,
 } as const;
 
 export const fonts = {
-  display: 'PixelifySans_700Bold',
-  displayItalic: 'PixelifySans_400Regular',
-  title: 'PixelifySans_600SemiBold',
-  body: 'Outfit_400Regular',
-  medium: 'Outfit_500Medium',
-  semibold: 'Outfit_600SemiBold',
-  bold: 'Outfit_700Bold',
+  display: 'PressStart2P_400Regular',
+  body: 'NunitoSans_400Regular',
+  medium: 'NunitoSans_500Medium',
+  semibold: 'NunitoSans_600SemiBold',
+  bold: 'NunitoSans_700Bold',
 } as const;
 
 export const layout = {
@@ -65,9 +64,14 @@ export const layout = {
   wideBreakpoint: 820,
 } as const;
 
+export const motion = {
+  intro: 900,
+  enter: 380,
+  stamp: 220,
+  score: 1400,
+} as const;
+
 export const panelStyle = {
   backgroundColor: colors.panel,
-  borderWidth: 3,
-  borderColor: colors.bark,
   borderRadius: radius.md,
 } as const;
