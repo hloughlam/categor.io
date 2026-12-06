@@ -5,30 +5,35 @@ import { colors, fonts } from '@/theme';
 
 export function ScorePop({ points, token }: { points: number; token: number }) {
   const [opacity] = useState(() => new Animated.Value(0));
-  const [translateY] = useState(() => new Animated.Value(10));
+  const [translateY] = useState(() => new Animated.Value(12));
 
   useEffect(() => {
-    if (points <= 0) return;
     opacity.setValue(1);
-    translateY.setValue(8);
+    translateY.setValue(12);
     Animated.parallel([
-      Animated.timing(opacity, { toValue: 0, duration: 900, useNativeDriver: Platform.OS !== 'web' }),
-      Animated.timing(translateY, { toValue: -22, duration: 900, useNativeDriver: Platform.OS !== 'web' }),
+      Animated.timing(opacity, {
+        toValue: 0,
+        duration: 1400,
+        useNativeDriver: Platform.OS !== 'web',
+      }),
+      Animated.timing(translateY, {
+        toValue: -26,
+        duration: 1400,
+        useNativeDriver: Platform.OS !== 'web',
+      }),
     ]).start();
-  }, [opacity, points, token, translateY]);
-
-  if (points <= 0) return null;
+  }, [opacity, token, translateY]);
 
   return (
     <Animated.Text
       style={[
         styles.pop,
-        {
-          opacity,
-          transform: [{ translateY }],
-        },
+        points >= 2 && styles.unique,
+        points === 1 && styles.shared,
+        points <= 0 && styles.zero,
+        { opacity, transform: [{ translateY }] },
       ]}>
-      +{points}
+      {points > 0 ? `+${points}` : '0'}
     </Animated.Text>
   );
 }
@@ -36,12 +41,21 @@ export function ScorePop({ points, token }: { points: number; token: number }) {
 const styles = StyleSheet.create({
   pop: {
     position: 'absolute',
-    top: -6,
+    top: -8,
+    left: 8,
     fontFamily: fonts.display,
-    fontSize: 20,
+    fontSize: 22,
+    textShadowColor: 'rgba(8, 18, 14, 0.9)',
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 6,
+  },
+  unique: {
     color: colors.gold,
-    textShadowColor: 'rgba(0,0,0,0.45)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 4,
+  },
+  shared: {
+    color: colors.mint,
+  },
+  zero: {
+    color: colors.creamMuted,
   },
 });

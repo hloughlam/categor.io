@@ -1,24 +1,38 @@
 import { Redirect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, StyleSheet, useWindowDimensions } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
-import { LetterTile } from '@/components/LetterTile';
-import { PlayerRing } from '@/components/PlayerRing';
+import { boardColumns, CategoryBoard } from '@/components/CategoryBoard';
+import { PlayerHud } from '@/components/PlayerHud';
 import { RoundBanner } from '@/components/RoundBanner';
 import { Screen } from '@/components/Screen';
-import { TextField } from '@/components/TextField';
+import { Stage } from '@/components/Stage';
+import { TimerWell } from '@/components/TimerWell';
 import { graceSeconds } from '@/game/catalog';
 import { useGame } from '@/game/GameContext';
 import { hrefForPhase } from '@/game/routes';
-import type { Game } from '@/game/types';
-import { colors, fonts, layout, spacing } from '@/theme';
+import type { Game, Player } from '@/game/types';
+import { colors, fonts, spacing } from '@/theme';
 
 function formatTime(seconds: number) {
   const mins = Math.floor(seconds / 60);
   const rest = seconds % 60;
   return `${mins}:${rest.toString().padStart(2, '0')}`;
+}
+
+function npcProgress(players: Player[], total: number, remaining: number, duration: number) {
+  const elapsed = Math.max(0, duration - remaining);
+  const t = duration <= 0 ? 1 : elapsed / duration;
+  const progress: Record<string, number> = {};
+  for (const player of players) {
+    if (player.isYou) continue;
+    const seed = player.id.split('').reduce((sum, char) => sum + char.charCodeAt(0), 0);
+    const pace = 0.52 + (seed % 38) / 100;
+    progress[player.id] = Math.min(total, Math.floor(t * total * pace + (t > 0.12 ? 1 : 0)));
+  }
+  return progress;
 }
 
 export default function PlayScreen() {
@@ -37,23 +51,27 @@ function PlayRound({ game }: { game: Game }) {
   const extra = graceSeconds(game.settings.roundEndMode);
   const [remaining, setRemaining] = useState<number>(duration);
   const [grace, setGrace] = useState<number | null>(null);
+  const [curtain, setCurtain] = useState<string | null>(null);
   const endingRef = useRef(false);
   const finishRoundRef = useRef(finishRound);
-  const ringSize = Math.min(width - 48, width >= layout.wideBreakpoint ? 400 : 300);
+  const compact = width < 700;
+  const columns = boardColumns(width, game.categories.length);
+  const letterSize = width >= 820 ? 124 : compact ? 88 : 104;
 
   useEffect(() => {
     finishRoundRef.current = finishRound;
   }, [finishRound]);
 
-  const endRound = useCallback(() => {
+  const beginEnd = useCallback((label: string) => {
     if (endingRef.current) return;
     endingRef.current = true;
-    finishRoundRef.current();
+    setCurtain(label);
+    setTimeout(() => finishRoundRef.current(), 780);
   }, []);
 
   const onFinish = () => {
     if (extra === 0 || remaining <= extra) {
-      endRound();
+      beginEnd('Time’s up');
       return;
     }
     setGrace(extra);
@@ -73,81 +91,81 @@ function PlayRound({ game }: { game: Game }) {
   }, []);
 
   useEffect(() => {
-    if (remaining === 0) endRound();
-  }, [endRound, remaining]);
+    if (remaining === 0) beginEnd('Time’s up');
+  }, [beginEnd, remaining]);
 
   useEffect(() => {
     if (grace == null) return undefined;
     const timer = setTimeout(() => {
       if (grace <= 1) {
-        endRound();
+        beginEnd('Pencils down');
         return;
       }
       setGrace(grace - 1);
     }, 1000);
     return () => clearTimeout(timer);
-  }, [endRound, grace]);
+  }, [beginEnd, grace]);
 
   const filled = useMemo(
     () => game.categories.filter((category) => (game.answers.you?.[category.id] ?? '').trim()).length,
     [game],
   );
 
-  const locked = grace != null || remaining === 0;
+  const progress = useMemo(() => {
+    const next = npcProgress(game.players, game.categories.length, remaining, duration);
+    next.you = filled;
+    return next;
+  }, [duration, filled, game.categories.length, game.players, remaining]);
+
+  const locked = grace != null || remaining === 0 || Boolean(curtain);
   const clock = grace != null ? grace : remaining;
-  const clockLabel = grace != null ? 'Pencils down' : 'Time';
+  const totalClock = grace != null ? extra || 1 : duration;
+  const hot = remaining <= 10 && grace == null && !curtain;
 
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Screen wide scene="play">
-        <RoundBanner round={game.roundNumber} total={game.settings.roundCount} />
-
-        <PlayerRing
+      <Screen wide scene="play" contentStyle={styles.screen}>
+        <PlayerHud
           players={game.players}
-          size={ringSize}
-          avatarSize={width >= layout.wideBreakpoint ? 52 : 42}
-          center={
-            <View style={styles.center}>
-              <LetterTile letter={game.letter} size={width >= layout.wideBreakpoint ? 108 : 88} />
-              <AppText style={[styles.clock, remaining <= 10 && grace == null && styles.clockHot]}>
-                {clockLabel} {formatTime(clock)}
-              </AppText>
-            </View>
-          }
+          scores={game.totals}
+          progress={progress}
+          totalCategories={game.categories.length}
+          compact={compact}
         />
 
-        <AppText variant="caption" style={styles.hint}>
-          Every answer starts with {game.letter}. Unique is 2, similar is 1.
-          {grace != null ? ` Everyone else has ${grace}s.` : ''}
-        </AppText>
-
-        <View style={styles.form}>
-          {game.categories.map((category) => {
-            const value = game.answers.you?.[category.id] ?? '';
-            return (
-              <TextField
-                key={category.id}
-                label={category.label}
-                placeholder={`Starts with ${game.letter}`}
-                autoCapitalize="words"
-                editable={!locked}
-                filled={value.trim().length > 0}
-                value={value}
-                onChangeText={(text) => setAnswer(category.id, text)}
-              />
-            );
-          })}
-        </View>
+        <Stage>
+          <RoundBanner round={game.roundNumber} total={game.settings.roundCount} />
+          <TimerWell
+            letter={game.letter}
+            progress={clock / totalClock}
+            clock={formatTime(clock)}
+            hot={hot}
+            letterSize={letterSize}
+            caption={grace != null ? 'Pencils down' : `${filled}/${game.categories.length} filled`}
+          />
+          <AppText variant="caption" style={styles.hint}>
+            Every answer starts with {game.letter}. Unique is +2. Matching is +1.
+            {grace != null ? ` Everyone else has ${grace}s.` : ''}
+          </AppText>
+          <CategoryBoard
+            categories={game.categories}
+            values={game.answers.you ?? {}}
+            letter={game.letter}
+            locked={locked}
+            columns={columns}
+            onChange={setAnswer}
+          />
+        </Stage>
 
         <Button
           label={
-            remaining === 0
-              ? 'Time’s up · reveal'
+            curtain
+              ? curtain
               : grace != null
                 ? `Waiting · ${grace}s`
                 : `Finish · ${filled}/${game.categories.length}`
           }
-          disabled={grace != null}
+          disabled={grace != null || Boolean(curtain)}
           onPress={onFinish}
         />
       </Screen>
@@ -159,23 +177,12 @@ const styles = StyleSheet.create({
   flex: {
     flex: 1,
   },
-  center: {
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  clock: {
-    fontFamily: fonts.bold,
-    fontSize: 18,
-    color: colors.cream,
-    letterSpacing: 0.6,
-  },
-  clockHot: {
-    color: colors.coral,
+  screen: {
+    gap: spacing.md,
   },
   hint: {
     textAlign: 'center',
-  },
-  form: {
-    gap: spacing.md,
+    color: colors.creamMuted,
+    fontFamily: fonts.medium,
   },
 });

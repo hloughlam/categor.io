@@ -6,15 +6,17 @@ import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { LetterTile } from '@/components/LetterTile';
 import { Panel } from '@/components/Panel';
-import { PlayerRing, type RingAnswer } from '@/components/PlayerRing';
+import { PlayerHud } from '@/components/PlayerHud';
 import { RoundBanner } from '@/components/RoundBanner';
 import { Screen } from '@/components/Screen';
+import { revealColumns, SpotlightAnswers, type SpotlightRow } from '@/components/SpotlightAnswers';
+import { Stage } from '@/components/Stage';
 import { useGame } from '@/game/GameContext';
 import { hrefForPhase } from '@/game/routes';
 import type { Game } from '@/game/types';
-import { colors, fonts, layout, spacing } from '@/theme';
+import { colors, fonts, spacing } from '@/theme';
 
-type Stage = 'show' | 'answers' | 'award' | 'summary';
+type StageName = 'intro' | 'answers' | 'classify' | 'read' | 'award' | 'summary';
 
 export default function ResultsScreen() {
   const { game } = useGame();
@@ -30,172 +32,157 @@ function RevealShow({ game }: { game: Game }) {
   const { continueAfterReveal, leaveGame } = useGame();
   const { width } = useWindowDimensions();
   const [index, setIndex] = useState(0);
-  const [stage, setStage] = useState<Stage>('show');
-  const [visible, setVisible] = useState<Record<string, boolean>>({});
+  const [stage, setStage] = useState<StageName>('intro');
   const [awarded, setAwarded] = useState<Record<string, number>>({ ...game.totals });
   const [pops, setPops] = useState<Record<string, { points: number; token: number }>>({});
   const tokenRef = useRef(0);
   const awardedCategories = useRef(new Set<number>());
-  const ringSize = Math.min(width - 32, width >= layout.wideBreakpoint ? 460 : 340);
+  const compact = width < 700;
   const category = game.categories[index];
   const last = index >= game.categories.length - 1;
   const finalRound = game.roundNumber >= game.settings.roundCount;
+  const columns = revealColumns(width, game.players.length);
 
-  const applyCategory = useCallback((categoryIndex: number) => {
-    if (awardedCategories.current.has(categoryIndex)) return;
-    awardedCategories.current.add(categoryIndex);
-    const categoryId = game.categories[categoryIndex]?.id;
-    if (!categoryId) return;
-    tokenRef.current += 1;
-    const token = tokenRef.current;
-    const nextPops: Record<string, { points: number; token: number }> = {};
-    setAwarded((current) => {
-      const next = { ...current };
-      for (const player of game.players) {
-        const row = game.score?.breakdown.find(
-          (item) => item.categoryId === categoryId && item.playerId === player.id,
-        );
-        const points = row?.points ?? 0;
-        if (points > 0) {
+  const applyCategory = useCallback(
+    (categoryIndex: number) => {
+      if (awardedCategories.current.has(categoryIndex)) return;
+      awardedCategories.current.add(categoryIndex);
+      const categoryId = game.categories[categoryIndex]?.id;
+      if (!categoryId) return;
+      tokenRef.current += 1;
+      const token = tokenRef.current;
+      const nextPops: Record<string, { points: number; token: number }> = {};
+      setAwarded((current) => {
+        const next = { ...current };
+        for (const player of game.players) {
+          const row = game.score?.breakdown.find(
+            (item) => item.categoryId === categoryId && item.playerId === player.id,
+          );
+          const points = row?.points ?? 0;
           next[player.id] = (next[player.id] ?? 0) + points;
           nextPops[player.id] = { points, token };
         }
-      }
-      return next;
-    });
-    setPops(nextPops);
-  }, [game]);
+        return next;
+      });
+      setPops(nextPops);
+    },
+    [game],
+  );
 
-  const answers = useMemo(() => {
-    const next: Record<string, RingAnswer> = {};
+  const rows = useMemo(() => {
+    const next: Record<string, SpotlightRow> = {};
     for (const player of game.players) {
       const row = game.score?.breakdown.find(
         (item) => item.categoryId === category.id && item.playerId === player.id,
       );
       next[player.id] = {
         text: row?.answer ?? '',
-        visible: Boolean(visible[player.id]),
-        points: row?.points,
+        points: row?.points ?? 0,
+        reason: row?.reason ?? 'empty',
       };
     }
     return next;
-  }, [category.id, game, visible]);
+  }, [category.id, game]);
 
   useEffect(() => {
-    if (stage === 'summary') return undefined;
+    if (stage === 'summary' || stage === 'award') return undefined;
 
-    if (stage === 'show') {
-      const timer = setTimeout(() => setStage('answers'), 800);
+    if (stage === 'intro') {
+      const timer = setTimeout(() => setStage('answers'), 900);
       return () => clearTimeout(timer);
     }
 
     if (stage === 'answers') {
-      const ids = game.players.map((player) => player.id);
-      let cursor = 0;
-      const timer = setInterval(() => {
-        const id = ids[cursor];
-        cursor += 1;
-        if (!id) {
-          clearInterval(timer);
-          setStage('award');
-          return;
-        }
-        setVisible((current) => ({ ...current, [id]: true }));
-      }, 260);
-      return () => clearInterval(timer);
+      const timer = setTimeout(() => setStage('classify'), 420);
+      return () => clearTimeout(timer);
     }
 
-    const awardTimer = setTimeout(() => {
+    if (stage === 'classify') {
+      const timer = setTimeout(() => setStage('read'), 400);
+      return () => clearTimeout(timer);
+    }
+
+    const readTimer = setTimeout(() => {
       applyCategory(index);
-    }, 200);
+      setStage('award');
+    }, 2500);
 
-    const advanceTimer = setTimeout(() => {
-      if (last) {
-        setStage('summary');
-        return;
-      }
-      setIndex((current) => current + 1);
-      setVisible({});
-      setPops({});
-      setStage('show');
-    }, 1700);
-
-    return () => {
-      clearTimeout(awardTimer);
-      clearTimeout(advanceTimer);
-    };
-  }, [applyCategory, game.players, index, last, stage]);
+    return () => clearTimeout(readTimer);
+  }, [applyCategory, index, stage]);
 
   const skipToSummary = () => {
     for (let categoryIndex = index; categoryIndex < game.categories.length; categoryIndex += 1) {
       applyCategory(categoryIndex);
     }
-    setVisible(Object.fromEntries(game.players.map((player) => [player.id, true])));
     setStage('summary');
   };
 
-  const skip = () => {
-    if (stage === 'summary') return;
+  const nextCategory = () => {
+    applyCategory(index);
     if (last) {
-      skipToSummary();
+      setStage('summary');
       return;
     }
-    applyCategory(index);
     setIndex((current) => current + 1);
-    setVisible({});
     setPops({});
-    setStage('show');
+    setStage('intro');
   };
 
   const ranked = [...game.players].sort((a, b) => (awarded[b.id] ?? 0) - (awarded[a.id] ?? 0));
+  const readyToAdvance = stage === 'award' || stage === 'read';
+  const showAnswers = stage !== 'intro' && stage !== 'summary';
+  const classified = stage === 'classify' || stage === 'read' || stage === 'award';
 
   return (
-    <Screen wide scene="play">
-      <RoundBanner round={game.roundNumber} total={game.settings.roundCount} />
+    <Screen wide scene="play" contentStyle={styles.screen}>
+      <PlayerHud players={game.players} scores={awarded} pops={pops} compact={compact} />
 
-      <PlayerRing
-        players={game.players}
-        size={ringSize}
-        avatarSize={width >= layout.wideBreakpoint ? 52 : 40}
-        scores={awarded}
-        answers={stage === 'show' || stage === 'summary' ? undefined : answers}
-        pops={pops}
-        center={
-          <View style={styles.center}>
-            <LetterTile letter={game.letter} size={84} />
-            {stage !== 'summary' ? (
-              <AppText variant="label" style={styles.category}>
-                {category.label}
-              </AppText>
-            ) : (
-              <AppText variant="label" style={styles.category}>
-                Round {game.roundNumber} locked in
-              </AppText>
-            )}
-          </View>
-        }
-      />
-
-      {stage === 'summary' ? (
-        <Panel>
-          {ranked.map((player, place) => (
-            <View key={player.id} style={styles.rankRow}>
-              <AppText variant="stat" style={styles.place}>
-                {place + 1}
-              </AppText>
-              <AppText style={styles.rankName} numberOfLines={1}>
-                {player.name}
-                {player.isYou ? ' · you' : ''}
-              </AppText>
-              <AppText variant="stat">{awarded[player.id] ?? 0}</AppText>
+      <Stage>
+        <RoundBanner round={game.roundNumber} total={game.settings.roundCount} />
+        <View style={styles.headline}>
+          <LetterTile letter={game.letter} size={width >= 820 ? 96 : 72} />
+          {stage === 'summary' ? (
+            <View style={styles.headlineCopy}>
+              <AppText variant="label">Round locked</AppText>
+              <AppText style={styles.category}>Round {game.roundNumber} scores</AppText>
             </View>
-          ))}
-        </Panel>
-      ) : (
-        <AppText variant="caption" style={styles.hint}>
-          Unique answers are +2. Matching answers are +1. Blanks and off-letter answers stay at 0.
-        </AppText>
-      )}
+          ) : (
+            <View style={styles.headlineCopy}>
+              <AppText variant="label">
+                Category {index + 1} of {game.categories.length}
+              </AppText>
+              <AppText style={styles.category}>{category.label}</AppText>
+            </View>
+          )}
+        </View>
+
+        {stage === 'summary' ? (
+          <Panel style={styles.summary}>
+            {ranked.map((player, place) => (
+              <View key={player.id} style={styles.rankRow}>
+                <AppText variant="stat" style={styles.place}>
+                  {place + 1}
+                </AppText>
+                <AppText style={styles.rankName} numberOfLines={1}>
+                  {player.name}
+                  {player.isYou ? ' · you' : ''}
+                </AppText>
+                <AppText variant="stat">{awarded[player.id] ?? 0}</AppText>
+              </View>
+            ))}
+          </Panel>
+        ) : stage === 'intro' ? (
+          <AppText style={styles.intro}>Get ready to read the board.</AppText>
+        ) : (
+          <SpotlightAnswers
+            players={game.players}
+            rows={rows}
+            visible={showAnswers}
+            classified={classified}
+            columns={columns}
+          />
+        )}
+      </Stage>
 
       <View style={styles.actions}>
         {stage === 'summary' ? (
@@ -205,29 +192,48 @@ function RevealShow({ game }: { game: Game }) {
           />
         ) : (
           <>
-            <Button label={last ? 'Skip to summary' : 'Next category'} variant="secondary" onPress={skip} />
-            {!last ? <Button label="Skip to summary" variant="ghost" onPress={skipToSummary} /> : null}
+            <Button
+              label={last ? 'See round scores' : 'Next category'}
+              disabled={!readyToAdvance}
+              onPress={nextCategory}
+            />
+            <Button label="Skip to summary" variant="ghost" onPress={skipToSummary} />
           </>
         )}
-        <Button label="Leave table" variant="ghost" onPress={leaveGame} />
+        <Button label="Leave game" variant="ghost" onPress={leaveGame} />
       </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  center: {
+  screen: {
+    gap: spacing.md,
+  },
+  headline: {
+    flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    maxWidth: 160,
+    gap: spacing.md,
+  },
+  headlineCopy: {
+    flex: 1,
+    gap: 4,
   },
   category: {
-    color: colors.gold,
-    textAlign: 'center',
+    fontFamily: fonts.display,
+    fontSize: 32,
+    lineHeight: 38,
+    color: colors.cream,
   },
-  hint: {
+  intro: {
+    fontFamily: fonts.medium,
+    fontSize: 18,
     textAlign: 'center',
     color: colors.creamMuted,
+    paddingVertical: spacing.xl,
+  },
+  summary: {
+    gap: spacing.sm,
   },
   rankRow: {
     flexDirection: 'row',

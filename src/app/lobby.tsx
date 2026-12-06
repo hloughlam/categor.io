@@ -1,15 +1,16 @@
 import { Redirect } from 'expo-router';
-import { useWindowDimensions, StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { Panel } from '@/components/Panel';
-import { PlayerRing } from '@/components/PlayerRing';
+import { PlayerHud } from '@/components/PlayerHud';
 import { Screen } from '@/components/Screen';
+import { Stage } from '@/components/Stage';
 import { useGame } from '@/game/GameContext';
 import { packSummary } from '@/game/packs';
 import { hrefForPhase } from '@/game/routes';
-import { layout, spacing } from '@/theme';
+import { colors, fonts, spacing } from '@/theme';
 
 const endCopy = {
   first: 'First finish ends the round',
@@ -21,33 +22,24 @@ export default function LobbyScreen() {
   const { game, startRound, leaveGame } = useGame();
   const { width } = useWindowDimensions();
   const you = game?.players.find((player) => player.isYou);
-  const ringSize = Math.min(width - 48, width >= layout.wideBreakpoint ? 420 : 320);
 
   if (!game) return <Redirect href="/" />;
   if (game.phase !== 'lobby') return <Redirect href={hrefForPhase(game.phase)} />;
 
   return (
     <Screen wide scene="grove">
-      <View style={styles.header}>
-        <AppText variant="label">Room {game.code}</AppText>
-        <AppText variant="title">The clearing is set</AppText>
-        <AppText variant="caption">
-          {game.players.length}/{game.settings.playerLimit} players ·{' '}
-          {you?.isHost ? 'You are hosting.' : `${game.players.find((player) => player.isHost)?.name ?? 'Host'} is hosting.`}
-        </AppText>
-      </View>
+      <PlayerHud players={game.players} compact={width < 700} />
 
-      <PlayerRing
-        players={game.players}
-        size={ringSize}
-        avatarSize={width >= layout.wideBreakpoint ? 56 : 46}
-        center={
-          <View style={styles.code}>
-            <AppText variant="label">Room</AppText>
-            <AppText variant="title">{game.code}</AppText>
-          </View>
-        }
-      />
+      <Stage style={styles.stage}>
+        <AppText variant="label">Room code</AppText>
+        <AppText style={styles.code}>{game.code}</AppText>
+        <AppText variant="caption" style={styles.caption}>
+          {game.players.length}/{game.settings.playerLimit} players ·{' '}
+          {you?.isHost
+            ? 'You are hosting.'
+            : `${game.players.find((player) => player.isHost)?.name ?? 'Host'} is hosting.`}
+        </AppText>
+      </Stage>
 
       <Panel>
         <AppText variant="label">House rules</AppText>
@@ -66,20 +58,25 @@ export default function LobbyScreen() {
             Waiting for the host to start the round.
           </AppText>
         )}
-        <Button label="Leave table" variant="ghost" onPress={leaveGame} />
+        <Button label="Leave game" variant="ghost" onPress={leaveGame} />
       </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  header: {
-    gap: spacing.sm,
+  stage: {
     alignItems: 'center',
   },
   code: {
-    alignItems: 'center',
-    gap: 2,
+    fontFamily: fonts.display,
+    fontSize: 48,
+    lineHeight: 54,
+    letterSpacing: 6,
+    color: colors.cream,
+  },
+  caption: {
+    textAlign: 'center',
   },
   actions: {
     gap: spacing.sm,

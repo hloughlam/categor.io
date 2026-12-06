@@ -109,7 +109,7 @@ export function categoriesFromPacks(packIds: string[]): Category[] {
     }
   }
 
-  return shuffle(list).slice(0, 8);
+  return shuffle(list).slice(0, 6);
 }
 
 export function packSummary(packIds: string[]): string {
