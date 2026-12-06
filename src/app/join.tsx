@@ -20,8 +20,8 @@ export default function JoinScreen() {
   return (
     <Screen scene="grove">
       <View style={styles.header}>
-        <AppText variant="label">Join a table</AppText>
-        <AppText variant="title">Follow the path</AppText>
+        <AppText variant="label">Join a game</AppText>
+        <AppText variant="title">Enter a room code</AppText>
         <AppText variant="caption">Any four-letter code works in this prototype.</AppText>
       </View>
 
@@ -52,7 +52,7 @@ export default function JoinScreen() {
 
       <View style={styles.actions}>
         <Button
-          label="Sit down"
+          label="Join room"
           disabled={code.length !== 4 || playerName.trim().length < 2}
           onPress={() => {
             if (!joinGame(code)) setError('Need a name and a four-letter code.');

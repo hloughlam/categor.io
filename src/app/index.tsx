@@ -4,20 +4,13 @@ import { StyleSheet, View } from 'react-native';
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { LetterTile } from '@/components/LetterTile';
-import { PlayerRing } from '@/components/PlayerRing';
 import { Screen } from '@/components/Screen';
+import { Stage } from '@/components/Stage';
 import { TextField } from '@/components/TextField';
+import { brand } from '@/config/brand';
 import { useGame } from '@/game/GameContext';
 import { hrefForPhase } from '@/game/routes';
-import type { Player } from '@/game/types';
-import { avatarPalette, colors, spacing } from '@/theme';
-
-const previewPlayers: Player[] = [
-  { id: 'p1', name: 'Maya', color: avatarPalette[1], isHost: true, isYou: false, isNpc: true },
-  { id: 'p2', name: 'Jules', color: avatarPalette[2], isHost: false, isYou: false, isNpc: true },
-  { id: 'p3', name: 'Theo', color: avatarPalette[3], isHost: false, isYou: false, isNpc: true },
-  { id: 'p4', name: 'Noor', color: avatarPalette[0], isHost: false, isYou: false, isNpc: true },
-];
+import { colors, fonts, spacing } from '@/theme';
 
 export default function HomeScreen() {
   const { playerName, setPlayerName, game } = useGame();
@@ -27,65 +20,54 @@ export default function HomeScreen() {
 
   return (
     <Screen scene="home">
-      <PlayerRing
-        players={previewPlayers}
-        size={260}
-        avatarSize={42}
-        center={<LetterTile letter="C" size={88} />}
-      />
-
-      <View style={styles.brand}>
-        <AppText variant="label" style={styles.eyebrow}>
-          A word game in the woods
-        </AppText>
-        <AppText variant="display" style={styles.wordmark}>
-          categor
-          <AppText variant="display" style={styles.dot}>
-            .
+      <Stage style={styles.hero}>
+        <View style={styles.heroTop}>
+          <LetterTile letter="A" size={108} />
+          <AppText variant="label" style={styles.eyebrow}>
+            {brand.eyebrow}
           </AppText>
-          io
-        </AppText>
-        <AppText variant="subtitle" style={styles.tagline}>
-          A letter falls. Write what no one else will.
-        </AppText>
-      </View>
+          <AppText style={styles.tagline}>{brand.tagline}</AppText>
+        </View>
 
-      <TextField
-        label="Your name"
-        placeholder="Maya, Jules, you..."
-        autoCapitalize="words"
-        autoCorrect={false}
-        maxLength={16}
-        value={playerName}
-        onChangeText={setPlayerName}
-        hint="Kept on this device for now. No accounts yet."
-      />
+        <TextField
+          label="Your name"
+          placeholder="Maya, Jules, you..."
+          autoCapitalize="words"
+          autoCorrect={false}
+          maxLength={16}
+          value={playerName}
+          onChangeText={setPlayerName}
+          hint="Kept on this device for now. No accounts yet."
+        />
 
-      <View style={styles.actions}>
-        <Button label="Create game" disabled={!ready} onPress={() => router.push('/create')} />
-        <Button label="Join game" variant="secondary" disabled={!ready} onPress={() => router.push('/join')} />
-      </View>
+        <View style={styles.actions}>
+          <Button label="Create game" disabled={!ready} onPress={() => router.push('/create')} />
+          <Button label="Join game" variant="secondary" disabled={!ready} onPress={() => router.push('/join')} />
+        </View>
+      </Stage>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  brand: {
+  hero: {
+    alignItems: 'stretch',
+    gap: spacing.md,
+  },
+  heroTop: {
     alignItems: 'center',
-    gap: 6,
+    gap: spacing.sm,
   },
   eyebrow: {
     color: colors.gold,
   },
-  wordmark: {
-    textAlign: 'center',
-  },
-  dot: {
-    color: colors.coral,
-  },
   tagline: {
     textAlign: 'center',
     maxWidth: 360,
+    fontFamily: fonts.medium,
+    fontSize: 16,
+    lineHeight: 24,
+    color: colors.cream,
   },
   actions: {
     gap: spacing.sm,

@@ -29,10 +29,10 @@ export default function CreateScreen() {
   return (
     <Screen scene="grove">
       <View style={styles.header}>
-        <AppText variant="label">New table</AppText>
+        <AppText variant="label">New game</AppText>
         <AppText variant="title">Set the house rules</AppText>
         <AppText variant="caption">
-          Hosting as {playerName.trim() || '…'}. Defaults are ready if you want to sit down fast.
+          Hosting as {playerName.trim() || '…'}. Defaults are ready if you want to start fast.
         </AppText>
       </View>
 
@@ -100,7 +100,7 @@ export default function CreateScreen() {
 
       <View style={styles.section}>
         <AppText variant="label">Category packs</AppText>
-        <AppText variant="caption">We will deal up to 8 categories from the packs you pick.</AppText>
+        <AppText variant="caption">We will deal 6 categories from the packs you pick.</AppText>
         <View style={styles.packs}>
           {PACKS.map((pack) => {
             const selected = settings.packIds.includes(pack.id);

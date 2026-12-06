@@ -18,7 +18,9 @@ export const colors = {
   barkDeep: '#2A1A0E',
   moss: '#2F6B45',
   overlay: 'rgba(8, 18, 14, 0.52)',
-  panel: 'rgba(12, 28, 20, 0.84)',
+  panel: 'rgba(12, 28, 20, 0.88)',
+  stage: 'rgba(8, 16, 12, 0.78)',
+  hud: 'rgba(10, 20, 15, 0.92)',
   white: '#FFFFFF',
 } as const;
 
@@ -59,7 +61,7 @@ export const fonts = {
 
 export const layout = {
   maxWidth: 620,
-  wideMax: 900,
+  wideMax: 1120,
   wideBreakpoint: 820,
 } as const;
 
