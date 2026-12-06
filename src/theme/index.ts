@@ -18,10 +18,10 @@ export const colors = {
   barkDeep: '#24160C',
   moss: '#3E6A4E',
   sage: '#8AA58A',
-  overlay: 'rgba(4, 12, 9, 0.16)',
-  panel: 'rgba(8, 20, 15, 0.82)',
-  stage: 'rgba(6, 16, 12, 0.58)',
-  hud: 'rgba(8, 18, 14, 0.88)',
+  overlay: 'rgba(4, 12, 20, 0.18)',
+  panel: 'rgba(6, 16, 24, 0.86)',
+  stage: 'rgba(4, 12, 20, 0.50)',
+  hud: 'rgba(6, 16, 24, 0.94)',
   white: '#FFFFFF',
 } as const;
 

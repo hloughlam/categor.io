@@ -130,7 +130,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   podYou: {
-    backgroundColor: 'rgba(212, 180, 90, 0.28)',
+    backgroundColor: 'rgba(58, 46, 22, 0.96)',
   },
   avatarWrap: {
     position: 'relative',

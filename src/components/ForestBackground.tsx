@@ -1,4 +1,7 @@
-import { Image, StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Animated, Image, Platform, StyleSheet, View, type ImageStyle } from 'react-native';
+
+import { colors } from '@/theme';
 
 export type ForestScene = 'home' | 'grove' | 'play' | 'finale';
 
@@ -10,26 +13,95 @@ const art = {
 };
 
 const overlay = {
-  home: 'rgba(4, 12, 9, 0.06)',
-  grove: 'rgba(4, 12, 9, 0.10)',
-  play: 'rgba(4, 10, 8, 0.04)',
-  finale: 'rgba(4, 12, 9, 0.08)',
+  home: 'rgba(4, 12, 20, 0.10)',
+  grove: 'rgba(4, 12, 20, 0.16)',
+  play: 'rgba(4, 10, 18, 0.12)',
+  finale: 'rgba(4, 12, 20, 0.14)',
 };
+
+const fireflies = [
+  { left: '4%', top: '28%', delay: 0, size: 3 },
+  { left: '7%', top: '48%', delay: 700, size: 2 },
+  { left: '5%', top: '72%', delay: 1400, size: 2 },
+  { left: '95%', top: '26%', delay: 400, size: 3 },
+  { left: '93%', top: '46%', delay: 1100, size: 2 },
+  { left: '96%', top: '70%', delay: 200, size: 2 },
+] as const;
+
+function Firefly({
+  left,
+  top,
+  delay,
+  size,
+}: {
+  left: string;
+  top: string;
+  delay: number;
+  size: number;
+}) {
+  const [opacity] = useState(() => new Animated.Value(0.15));
+
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.delay(delay),
+        Animated.timing(opacity, {
+          toValue: 0.9,
+          duration: 1600,
+          useNativeDriver: Platform.OS !== 'web',
+        }),
+        Animated.timing(opacity, {
+          toValue: 0.12,
+          duration: 1800,
+          useNativeDriver: Platform.OS !== 'web',
+        }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [delay, opacity]);
+
+  return (
+    <Animated.View
+      style={[
+        styles.firefly,
+        {
+          left,
+          top,
+          width: size,
+          height: size,
+          opacity,
+        },
+      ]}
+    />
+  );
+}
 
 export function ForestBackground({ scene }: { scene: ForestScene }) {
   return (
     <View pointerEvents="none" style={styles.root}>
-      <Image source={art[scene]} resizeMode="cover" style={styles.image} />
+      <Image
+        source={art[scene]}
+        resizeMode="cover"
+        style={[styles.image, Platform.OS === 'web' ? pixelated : undefined]}
+      />
       <View style={[styles.wash, { backgroundColor: overlay[scene] }]} />
+      {fireflies.map((fly) => (
+        <Firefly key={`${fly.left}-${fly.top}`} {...fly} />
+      ))}
     </View>
   );
 }
+
+const pixelated = {
+  imageRendering: 'pixelated',
+} as ImageStyle;
 
 const styles = StyleSheet.create({
   root: {
     ...StyleSheet.absoluteFill,
     overflow: 'hidden',
-    backgroundColor: '#163544',
+    backgroundColor: '#07141C',
   },
   image: {
     position: 'absolute',
@@ -42,5 +114,9 @@ const styles = StyleSheet.create({
   },
   wash: {
     ...StyleSheet.absoluteFill,
+  },
+  firefly: {
+    position: 'absolute',
+    backgroundColor: colors.gold,
   },
 });
