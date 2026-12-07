@@ -14,7 +14,7 @@ import { Stage } from '@/components/Stage';
 import { useGame } from '@/game/GameContext';
 import { hrefForPhase } from '@/game/routes';
 import type { Game } from '@/game/types';
-import { colors, fonts, spacing } from '@/theme';
+import { colors, fonts, motion, spacing } from '@/theme';
 
 type StageName = 'intro' | 'answers' | 'classify' | 'read' | 'award' | 'summary';
 
@@ -88,7 +88,7 @@ function RevealShow({ game }: { game: Game }) {
     if (stage === 'summary' || stage === 'award') return undefined;
 
     if (stage === 'intro') {
-      const timer = setTimeout(() => setStage('answers'), 900);
+      const timer = setTimeout(() => setStage('answers'), motion.intro);
       return () => clearTimeout(timer);
     }
 
@@ -220,7 +220,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   category: {
-    fontFamily: fonts.display,
+    fontFamily: fonts.bold,
     fontSize: 32,
     lineHeight: 38,
     color: colors.cream,

@@ -69,10 +69,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   code: {
-    fontFamily: fonts.display,
-    fontSize: 48,
-    lineHeight: 54,
-    letterSpacing: 6,
+    fontFamily: fonts.bold,
+    fontSize: 44,
+    lineHeight: 52,
+    letterSpacing: 8,
     color: colors.cream,
   },
   caption: {

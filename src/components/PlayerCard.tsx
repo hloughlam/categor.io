@@ -27,8 +27,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
     backgroundColor: colors.panel,
-    borderColor: colors.bark,
-    borderWidth: 3,
     borderRadius: radius.md,
     padding: spacing.sm,
     flexBasis: '47%',

@@ -11,8 +11,6 @@ const styles = StyleSheet.create({
   stage: {
     width: '100%',
     backgroundColor: colors.stage,
-    borderWidth: 3,
-    borderColor: colors.line,
     borderRadius: radius.lg,
     padding: spacing.lg,
     gap: spacing.md,

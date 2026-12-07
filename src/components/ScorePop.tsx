@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Animated, Platform, StyleSheet } from 'react-native';
 
-import { colors, fonts } from '@/theme';
+import { colors, fonts, motion } from '@/theme';
 
 export function ScorePop({ points, token }: { points: number; token: number }) {
   const [opacity] = useState(() => new Animated.Value(0));
@@ -13,12 +13,12 @@ export function ScorePop({ points, token }: { points: number; token: number }) {
     Animated.parallel([
       Animated.timing(opacity, {
         toValue: 0,
-        duration: 1400,
+        duration: motion.score,
         useNativeDriver: Platform.OS !== 'web',
       }),
       Animated.timing(translateY, {
         toValue: -26,
-        duration: 1400,
+        duration: motion.score,
         useNativeDriver: Platform.OS !== 'web',
       }),
     ]).start();
@@ -44,10 +44,8 @@ const styles = StyleSheet.create({
     top: -8,
     left: 8,
     fontFamily: fonts.display,
-    fontSize: 22,
-    textShadowColor: 'rgba(8, 18, 14, 0.9)',
-    textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 6,
+    fontSize: 12,
+    lineHeight: 16,
   },
   unique: {
     color: colors.gold,

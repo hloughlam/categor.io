@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { colors, spacing } from '@/theme';
+import { colors, radius, spacing } from '@/theme';
 
 import { AppText } from './AppText';
 
@@ -18,14 +18,12 @@ const styles = StyleSheet.create({
   wrap: {
     alignItems: 'center',
     alignSelf: 'center',
-    backgroundColor: colors.panel,
-    borderWidth: 3,
-    borderColor: colors.bark,
+    backgroundColor: colors.hud,
+    borderRadius: radius.pill,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
   },
   text: {
     color: colors.gold,
-    letterSpacing: 1.4,
   },
 });

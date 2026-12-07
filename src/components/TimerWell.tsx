@@ -74,37 +74,39 @@ export function TimerWell({
 
   return (
     <View style={styles.wrap}>
-      <View style={[styles.well, { width: size, height: size }]}>
-        {Array.from({ length: TICKS }, (_, index) => {
-          const angle = (index / TICKS) * 360 - 90;
-          const radius = size / 2 - 10;
-          const radians = (angle * Math.PI) / 180;
-          const left = size / 2 + radius * Math.cos(radians) - 2;
-          const top = size / 2 + radius * Math.sin(radians) - 7;
-          const on = index < filled;
+      <View style={[styles.halo, { width: size + 28, height: size + 28, borderRadius: (size + 28) / 2 }]}>
+        <View style={[styles.well, { width: size, height: size }]}>
+          {Array.from({ length: TICKS }, (_, index) => {
+            const angle = (index / TICKS) * 360 - 90;
+            const radius = size / 2 - 10;
+            const radians = (angle * Math.PI) / 180;
+            const left = size / 2 + radius * Math.cos(radians) - 2;
+            const top = size / 2 + radius * Math.sin(radians) - 7;
+            const on = index < filled;
 
-          return (
-            <View
-              key={index}
-              style={[
-                styles.tick,
-                {
-                  left,
-                  top,
-                  backgroundColor: on ? (hot ? colors.coral : colors.gold) : colors.inkSoft,
-                  transform: [{ rotate: `${angle + 90}deg` }],
-                },
-              ]}
-            />
-          );
-        })}
-        <Animated.View style={[styles.inner, { opacity, transform: [{ scale: appear }] }]}>
-          <LetterTile letter={letter} size={letterSize} />
-        </Animated.View>
+            return (
+              <View
+                key={index}
+                style={[
+                  styles.tick,
+                  {
+                    left,
+                    top,
+                    backgroundColor: on ? (hot ? colors.coral : colors.gold) : colors.inkSoft,
+                    transform: [{ rotate: `${angle + 90}deg` }],
+                  },
+                ]}
+              />
+            );
+          })}
+          <Animated.View style={[styles.inner, { opacity, transform: [{ scale: appear }] }]}>
+            <LetterTile letter={letter} size={letterSize} />
+          </Animated.View>
+        </View>
       </View>
       <Animated.View style={[styles.clockWrap, { transform: [{ scale: pulse }] }]}>
         <AppText style={[styles.clock, hot && styles.clockHot]}>{clock}</AppText>
-        {caption ? <AppText style={styles.caption}>{caption}</AppText> : null}
+        {caption ? <AppText variant="label" style={styles.caption}>{caption}</AppText> : null}
       </Animated.View>
     </View>
   );
@@ -113,7 +115,12 @@ export function TimerWell({
 const styles = StyleSheet.create({
   wrap: {
     alignItems: 'center',
-    gap: 8,
+    gap: 10,
+  },
+  halo: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(212, 180, 90, 0.08)',
   },
   well: {
     alignItems: 'center',
@@ -131,24 +138,18 @@ const styles = StyleSheet.create({
   },
   clockWrap: {
     alignItems: 'center',
+    gap: 4,
   },
   clock: {
     fontFamily: fonts.display,
-    fontSize: 28,
-    lineHeight: 32,
+    fontSize: 18,
+    lineHeight: 24,
     color: colors.cream,
-    textShadowColor: 'rgba(8, 18, 14, 0.9)',
-    textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 6,
   },
   clockHot: {
     color: colors.coral,
   },
   caption: {
-    fontFamily: fonts.semibold,
-    fontSize: 11,
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
-    color: colors.gold,
+    color: colors.sage,
   },
 });

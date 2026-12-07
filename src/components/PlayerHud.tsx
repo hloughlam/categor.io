@@ -119,8 +119,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.sm,
     backgroundColor: colors.hud,
-    borderWidth: 3,
-    borderColor: colors.line,
     borderRadius: radius.md,
     paddingVertical: 8,
     paddingHorizontal: 10,
@@ -132,7 +130,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   podYou: {
-    borderColor: colors.gold,
+    backgroundColor: 'rgba(58, 46, 22, 0.96)',
   },
   avatarWrap: {
     position: 'relative',
@@ -157,7 +155,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.6,
   },
   score: {
-    fontFamily: fonts.display,
+    fontFamily: fonts.bold,
     fontSize: 18,
     lineHeight: 22,
     color: colors.cream,
@@ -172,11 +170,8 @@ const styles = StyleSheet.create({
     width: 7,
     height: 7,
     backgroundColor: colors.inkSoft,
-    borderWidth: 1,
-    borderColor: colors.line,
   },
   dotOn: {
     backgroundColor: colors.gold,
-    borderColor: colors.goldDeep,
   },
 });
