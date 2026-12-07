@@ -60,6 +60,7 @@ export type Game = {
   score: RoundScore | null;
   totals: Record<string, number>;
   roundNumber: number;
+  checking?: boolean;
 };
 
 export const defaultSettings: GameSettings = {

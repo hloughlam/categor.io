@@ -120,7 +120,7 @@ function PlayRound({ game }: { game: Game }) {
     return next;
   }, [duration, filled, game.categories.length, game.players, remaining]);
 
-  const locked = grace != null || remaining === 0 || Boolean(curtain);
+  const locked = grace != null || remaining === 0 || Boolean(curtain) || Boolean(game.checking);
   const clock = grace != null ? grace : remaining;
   const totalClock = grace != null ? extra || 1 : duration;
   const hot = remaining <= 10 && grace == null && !curtain;

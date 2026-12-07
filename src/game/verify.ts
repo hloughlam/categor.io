@@ -1,16 +1,20 @@
-import { Platform } from 'react-native';
-
 import { WORD_BANK } from './packs';
 import { isValidForLetter, normalizeAnswer } from './scoring';
 import type { Answers, Category, Player } from './types';
 
-const CREATIVE_IDS = new Set([
-  'picnic',
-  'band',
-  'couch',
-  'excuse',
-  'superpower',
-  'villain',
+/** Categories where Wikipedia is a reasonable source of named entities. */
+const ENTITY_IDS = new Set([
+  'movie',
+  'city',
+  'country',
+  'person',
+  'brand',
+  'company',
+  'animal',
+  'cartoon',
+  'hero',
+  'language',
+  'startup',
 ]);
 
 const SEARCH_HINT: Record<string, string> = {
@@ -21,24 +25,40 @@ const SEARCH_HINT: Record<string, string> = {
   animal: 'animal',
   person: '',
   brand: '',
-  food: 'food',
-  job: 'occupation',
-  jobtitle: 'job',
-  language: 'programming language',
   company: 'company',
+  language: 'programming language',
   startup: 'company',
-  tool: 'software',
-  gadget: 'device',
   hero: 'superhero',
-  toy: 'toy',
-  color: 'color',
-  mascot: 'mascot',
 };
 
-const lookupCache = new Map<string, string[] | null>();
+const ALIASES: Record<string, Record<string, string>> = {
+  country: {
+    usa: 'united states',
+    us: 'united states',
+    america: 'united states',
+    'united states of america': 'united states',
+    uk: 'united kingdom',
+    britain: 'united kingdom',
+    'great britain': 'united kingdom',
+  },
+  city: {
+    nyc: 'new york',
+    'new york city': 'new york',
+  },
+  person: {
+    gaga: 'lady gaga',
+  },
+  brand: {
+    mcdonalds: 'mcdonald s',
+  },
+};
+
+export type LookupResult = { ok: true; titles: string[] } | { ok: false };
+
+export type EntityLookup = (query: string) => Promise<LookupResult>;
 
 export function needsEntityCheck(categoryId: string) {
-  return !CREATIVE_IDS.has(categoryId);
+  return ENTITY_IDS.has(categoryId);
 }
 
 export function fold(value: string) {
@@ -51,22 +71,28 @@ export function fold(value: string) {
     .trim();
 }
 
-function stripDecorations(value: string) {
-  return fold(value)
-    .replace(/\s*\(.*?\)\s*/g, ' ')
+export function coreName(value: string, categoryId?: string) {
+  const stripped = fold(value.replace(/\s*\(.*?\)\s*/g, ' '))
     .replace(/^(the|a|an)\s+/, '')
     .replace(/\s+/g, ' ')
     .trim();
+  const aliases = categoryId ? ALIASES[categoryId] : undefined;
+  return aliases?.[stripped] ?? stripped;
 }
 
-export function titlesMatch(answer: string, title: string) {
-  const a = stripDecorations(answer);
-  const t = stripDecorations(title);
+export function titlesMatch(answer: string, title: string, categoryId?: string) {
+  const a = coreName(answer, categoryId);
+  const t = coreName(title, categoryId);
   if (!a || !t) return false;
   if (a === t) return true;
-  if (t.startsWith(`${a} `) || a.startsWith(`${t} `)) return true;
-  const words = a.split(' ');
-  if (words.length >= 2 && t.startsWith(`${words[0]} ${words[1]}`)) return true;
+
+  if (categoryId === 'person') {
+    const parts = t.split(' ');
+    if (a.split(' ').length === 1 && a.length >= 3 && parts.length >= 2 && parts.length <= 4 && parts[parts.length - 1] === a) {
+      return true;
+    }
+  }
+
   return false;
 }
 
@@ -75,10 +101,7 @@ function inWordBank(categoryId: string, answer: string) {
   return (WORD_BANK[categoryId] ?? []).some((entry) => normalizeAnswer(entry) === wanted);
 }
 
-async function wikipediaTitles(query: string): Promise<string[] | null> {
-  const cached = lookupCache.get(query);
-  if (cached !== undefined) return cached;
-
+export async function wikipediaLookup(query: string): Promise<LookupResult> {
   const url =
     `https://en.wikipedia.org/w/api.php?action=opensearch&search=${encodeURIComponent(query)}` +
     `&limit=8&namespace=0&format=json&origin=*`;
@@ -86,52 +109,51 @@ async function wikipediaTitles(query: string): Promise<string[] | null> {
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 3500);
-    const headers: Record<string, string> = {};
-    if (Platform.OS !== 'web') {
-      headers['Api-User-Agent'] = 'Categorio/1.0 (https://github.com/hloughlam/categor.io)';
+    try {
+      const response = await fetch(url, {
+        signal: controller.signal,
+        headers: {
+          'Api-User-Agent': 'Categorio/1.0 (https://github.com/hloughlam/categor.io)',
+        },
+      });
+      if (!response.ok) return { ok: false };
+      const payload: unknown = await response.json();
+      const titles =
+        Array.isArray(payload) && Array.isArray(payload[1])
+          ? payload[1].filter((item): item is string => typeof item === 'string')
+          : [];
+      return { ok: true, titles };
+    } finally {
+      clearTimeout(timer);
     }
-    const response = await fetch(url, { signal: controller.signal, headers });
-    clearTimeout(timer);
-    if (!response.ok) {
-      lookupCache.set(query, null);
-      return null;
-    }
-    const payload: unknown = await response.json();
-    const titles =
-      Array.isArray(payload) && Array.isArray(payload[1])
-        ? payload[1].filter((item): item is string => typeof item === 'string')
-        : [];
-    lookupCache.set(query, titles);
-    return titles;
   } catch {
-    lookupCache.set(query, null);
-    return null;
+    return { ok: false };
   }
 }
 
-function matched(answer: string, titles: string[]) {
-  return titles.some((title) => titlesMatch(answer, title));
-}
-
-export async function isRealEntity(categoryId: string, answer: string): Promise<boolean> {
-  if (inWordBank(categoryId, answer)) return true;
+export async function classifyEntity(
+  categoryId: string,
+  answer: string,
+  lookup: EntityLookup = wikipediaLookup,
+): Promise<'real' | 'fake' | 'unknown'> {
+  if (!needsEntityCheck(categoryId)) return 'real';
+  if (inWordBank(categoryId, answer)) return 'real';
 
   const hint = SEARCH_HINT[categoryId];
   const queries = hint ? [`${answer.trim()} ${hint}`, answer.trim()] : [answer.trim()];
 
-  let sawNetwork = false;
+  let sawError = false;
   for (const query of queries) {
-    const titles = await wikipediaTitles(query);
-    if (titles == null) {
-      sawNetwork = true;
+    const result = await lookup(query);
+    if (!result.ok) {
+      sawError = true;
       continue;
     }
-    if (matched(answer, titles)) return true;
+    if (result.titles.some((title) => titlesMatch(answer, title, categoryId))) return 'real';
   }
 
-  // Wikipedia was unreachable: do not zero a possibly real answer.
-  if (sawNetwork && queries.every((query) => lookupCache.get(query) == null)) return true;
-  return false;
+  if (sawError) return 'unknown';
+  return 'fake';
 }
 
 export async function findRejectedAnswers(
@@ -139,8 +161,9 @@ export async function findRejectedAnswers(
   categories: Category[],
   answers: Answers,
   letter: string,
+  lookup: EntityLookup = wikipediaLookup,
 ): Promise<Set<string>> {
-  const pending = new Map<string, Promise<boolean>>();
+  const pending = new Map<string, Promise<'real' | 'fake' | 'unknown'>>();
   const rejected = new Set<string>();
   const jobs: Promise<void>[] = [];
 
@@ -153,13 +176,13 @@ export async function findRejectedAnswers(
       const cacheKey = `${category.id}::${normalizeAnswer(answer)}`;
       let check = pending.get(cacheKey);
       if (!check) {
-        check = isRealEntity(category.id, answer);
+        check = classifyEntity(category.id, answer, lookup);
         pending.set(cacheKey, check);
       }
 
       jobs.push(
-        check.then((real) => {
-          if (!real) rejected.add(`${player.id}::${category.id}`);
+        check.then((verdict) => {
+          if (verdict === 'fake') rejected.add(`${player.id}::${category.id}`);
         }),
       );
     }
