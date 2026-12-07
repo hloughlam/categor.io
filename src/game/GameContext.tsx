@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { avatarPalette } from '@/theme';
 
@@ -7,6 +7,7 @@ import { addScores, createId, emptyTotals, NPC_NAMES, pickLetter, randomCode } f
 import { generateNpcAnswers } from './npc';
 import { categoriesFromPacks } from './packs';
 import { scoreRound } from './scoring';
+import { findRejectedAnswers } from './verify';
 import { defaultSettings, type Game, type GameSettings, type Player } from './types';
 
 type GameContextValue = {
@@ -17,7 +18,7 @@ type GameContextValue = {
   joinGame: (code: string) => boolean;
   startRound: () => void;
   setAnswer: (categoryId: string, value: string) => void;
-  finishRound: () => void;
+  finishRound: () => Promise<void>;
   continueAfterReveal: () => void;
   playAgain: () => void;
   leaveGame: () => void;
@@ -75,6 +76,7 @@ function freshGame(name: string, settings: GameSettings, code: string, youAreHos
 export function GameProvider({ children }: { children: ReactNode }) {
   const [playerName, setPlayerName] = useState('');
   const [game, setGame] = useState<Game | null>(null);
+  const finishing = useRef(false);
 
   const value = useMemo<GameContextValue>(
     () => ({
@@ -126,23 +128,37 @@ export function GameProvider({ children }: { children: ReactNode }) {
           };
         });
       },
-      finishRound: () => {
-        setGame((current) => {
-          if (!current || current.phase !== 'play') return current;
-          const npcAnswers = generateNpcAnswers(
+      finishRound: async () => {
+        const current = game;
+        if (!current || current.phase !== 'play' || finishing.current) return;
+        finishing.current = true;
+        const npcAnswers = generateNpcAnswers(
+          current.players,
+          current.categories,
+          current.letter,
+          current.answers.you ?? {},
+        );
+        const answers = { ...current.answers, ...npcAnswers };
+        try {
+          const rejected = await findRejectedAnswers(
             current.players,
             current.categories,
+            answers,
             current.letter,
-            current.answers.you ?? {},
           );
-          const answers = { ...current.answers, ...npcAnswers };
-          const scored = { ...current, answers };
-          return {
-            ...scored,
-            phase: 'reveal',
-            score: scoreRound(scored),
-          };
-        });
+          setGame((latest) => {
+            if (!latest || latest.phase !== 'play') return latest;
+            if (latest.code !== current.code || latest.roundNumber !== current.roundNumber) return latest;
+            const scored = { ...latest, answers };
+            return {
+              ...scored,
+              phase: 'reveal',
+              score: scoreRound(scored, rejected),
+            };
+          });
+        } finally {
+          finishing.current = false;
+        }
       },
       continueAfterReveal: () => {
         setGame((current) => {
@@ -177,6 +193,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
         });
       },
       leaveGame: () => {
+        finishing.current = false;
         setGame(null);
         router.replace('/');
       },

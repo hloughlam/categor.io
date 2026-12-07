@@ -66,7 +66,10 @@ function PlayRound({ game }: { game: Game }) {
     if (endingRef.current) return;
     endingRef.current = true;
     setCurtain(label);
-    setTimeout(() => finishRoundRef.current(), 780);
+    setTimeout(() => {
+      setCurtain('Checking answers');
+      void finishRoundRef.current();
+    }, 780);
   }, []);
 
   const onFinish = () => {
@@ -144,7 +147,7 @@ function PlayRound({ game }: { game: Game }) {
             caption={grace != null ? 'Pencils down' : `${filled}/${game.categories.length} filled`}
           />
           <AppText variant="caption" style={styles.hint}>
-            Every answer starts with {game.letter}. Unique is +2. Matching is +1.
+            Every answer starts with {game.letter}. Unique is +2. Matching is +1. Made-up names score 0.
             {grace != null ? ` Everyone else has ${grace}s.` : ''}
           </AppText>
           <CategoryBoard

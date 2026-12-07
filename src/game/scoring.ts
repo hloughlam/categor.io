@@ -9,18 +9,23 @@ export function isValidForLetter(answer: string, letter: string): boolean {
   return normalized.length > 0 && normalized.startsWith(letter.toLowerCase());
 }
 
-export function scoreRound(game: Pick<Game, 'players' | 'categories' | 'answers' | 'letter'>): RoundScore {
+export function scoreRound(
+  game: Pick<Game, 'players' | 'categories' | 'answers' | 'letter'>,
+  rejected: Set<string> = new Set(),
+): RoundScore {
   const breakdown: CategoryScore[] = [];
   const totals: Record<string, number> = Object.fromEntries(game.players.map((player) => [player.id, 0]));
 
   for (const category of game.categories) {
     const entries = game.players.map((player) => {
       const answer = game.answers[player.id]?.[category.id] ?? '';
+      const fake = rejected.has(`${player.id}::${category.id}`);
       return {
         playerId: player.id,
         answer,
         normalized: normalizeAnswer(answer),
-        valid: isValidForLetter(answer, game.letter),
+        valid: isValidForLetter(answer, game.letter) && !fake,
+        fake,
       };
     });
 
@@ -36,6 +41,8 @@ export function scoreRound(game: Pick<Game, 'players' | 'categories' | 'answers'
 
       if (!entry.answer.trim()) {
         reason = 'empty';
+      } else if (entry.fake) {
+        reason = 'fake';
       } else if (!entry.valid) {
         reason = 'invalid';
       } else if ((counts.get(entry.normalized) ?? 0) === 1) {
