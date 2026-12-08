@@ -15,7 +15,7 @@ import { type GameSettings, type RoundEndMode } from '@/game/types';
 import { colors, spacing } from '@/theme';
 
 export default function CreateScreen() {
-  const { playerName, createGame, game, lastSettings } = useGame();
+  const { playerName, createGame, game, lastSettings, roomError, busy } = useGame();
   const [settings, setSettings] = useState<GameSettings>(lastSettings);
 
   if (game) return <Redirect href={hrefForPhase(game.phase)} />;
@@ -120,11 +120,13 @@ export default function CreateScreen() {
         </View>
       </Stage>
 
+      {roomError ? <AppText style={styles.error}>{roomError}</AppText> : null}
+
       <View style={styles.actions}>
         <Button
-          label="Open the lobby"
-          disabled={playerName.trim().length < 2}
-          onPress={() => createGame(settings)}
+          label={busy ? 'Opening…' : 'Open the lobby'}
+          disabled={busy || playerName.trim().length < 2}
+          onPress={() => void createGame(settings)}
         />
         <Button label="Back" variant="ghost" onPress={() => router.replace('/')} />
       </View>
@@ -171,5 +173,9 @@ const styles = StyleSheet.create({
   },
   actions: {
     gap: spacing.sm,
+  },
+  error: {
+    color: colors.coral,
+    textAlign: 'center',
   },
 });
