@@ -4,13 +4,15 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
+import { LetterTile } from '@/components/LetterTile';
 import { Pill } from '@/components/Pill';
 import { Screen } from '@/components/Screen';
+import { Stage } from '@/components/Stage';
 import { useGame } from '@/game/GameContext';
 import { PACKS } from '@/game/packs';
 import { hrefForPhase } from '@/game/routes';
 import { defaultSettings, type GameSettings, type RoundEndMode } from '@/game/types';
-import { colors, panelStyle, spacing } from '@/theme';
+import { colors, spacing } from '@/theme';
 
 export default function CreateScreen() {
   const { playerName, createGame, game } = useGame();
@@ -27,78 +29,79 @@ export default function CreateScreen() {
   };
 
   return (
-    <Screen scene="grove">
-      <View style={styles.header}>
+    <Screen scene="home">
+      <Stage style={styles.hero}>
+        <LetterTile letter={(playerName.trim()[0] ?? '?').toUpperCase()} size={88} />
         <AppText variant="label">New game</AppText>
         <AppText variant="title">Set the house rules</AppText>
-        <AppText variant="caption">
+        <AppText variant="caption" style={styles.center}>
           Hosting as {playerName.trim() || '…'}. Defaults are ready if you want to start fast.
         </AppText>
-      </View>
+      </Stage>
 
-      <View style={styles.section}>
-        <AppText variant="label">Players</AppText>
-        <View style={styles.row}>
-          {([4, 6, 8] as const).map((limit) => (
-            <Pill
-              key={limit}
-              label={`${limit}`}
-              selected={settings.playerLimit === limit}
-              onPress={() => setSettings((current) => ({ ...current, playerLimit: limit }))}
-            />
-          ))}
+      <Stage>
+        <AppText variant="label">Table</AppText>
+        <View style={styles.section}>
+          <AppText variant="caption">Players</AppText>
+          <View style={styles.row}>
+            {([4, 6, 8] as const).map((limit) => (
+              <Pill
+                key={limit}
+                label={`${limit}`}
+                selected={settings.playerLimit === limit}
+                onPress={() => setSettings((current) => ({ ...current, playerLimit: limit }))}
+              />
+            ))}
+          </View>
         </View>
-      </View>
-
-      <View style={styles.section}>
-        <AppText variant="label">Rounds</AppText>
-        <View style={styles.row}>
-          {([3, 5, 7] as const).map((count) => (
-            <Pill
-              key={count}
-              label={`${count}`}
-              selected={settings.roundCount === count}
-              onPress={() => setSettings((current) => ({ ...current, roundCount: count }))}
-            />
-          ))}
+        <View style={styles.section}>
+          <AppText variant="caption">Rounds</AppText>
+          <View style={styles.row}>
+            {([3, 5, 7] as const).map((count) => (
+              <Pill
+                key={count}
+                label={`${count}`}
+                selected={settings.roundCount === count}
+                onPress={() => setSettings((current) => ({ ...current, roundCount: count }))}
+              />
+            ))}
+          </View>
         </View>
-      </View>
-
-      <View style={styles.section}>
-        <AppText variant="label">Round timer</AppText>
-        <View style={styles.row}>
-          {([45, 60, 90] as const).map((seconds) => (
-            <Pill
-              key={seconds}
-              label={`${seconds}s`}
-              selected={settings.roundSeconds === seconds}
-              onPress={() => setSettings((current) => ({ ...current, roundSeconds: seconds }))}
-            />
-          ))}
+        <View style={styles.section}>
+          <AppText variant="caption">Round timer</AppText>
+          <View style={styles.row}>
+            {([45, 60, 90] as const).map((seconds) => (
+              <Pill
+                key={seconds}
+                label={`${seconds}s`}
+                selected={settings.roundSeconds === seconds}
+                onPress={() => setSettings((current) => ({ ...current, roundSeconds: seconds }))}
+              />
+            ))}
+          </View>
         </View>
-      </View>
-
-      <View style={styles.section}>
-        <AppText variant="label">When someone finishes</AppText>
-        <View style={styles.stack}>
-          {(
-            [
-              ['first', 'End the round immediately'],
-              ['plus5', 'Give everyone 5 more seconds'],
-              ['plus10', 'Give everyone 10 more seconds'],
-            ] as [RoundEndMode, string][]
-          ).map(([mode, label]) => (
-            <Pill
-              key={mode}
-              label={label}
-              selected={settings.roundEndMode === mode}
-              onPress={() => setSettings((current) => ({ ...current, roundEndMode: mode }))}
-            />
-          ))}
+        <View style={styles.section}>
+          <AppText variant="caption">When someone finishes</AppText>
+          <View style={styles.stack}>
+            {(
+              [
+                ['first', 'End the round immediately'],
+                ['plus5', 'Give everyone 5 more seconds'],
+                ['plus10', 'Give everyone 10 more seconds'],
+              ] as [RoundEndMode, string][]
+            ).map(([mode, label]) => (
+              <Pill
+                key={mode}
+                label={label}
+                selected={settings.roundEndMode === mode}
+                onPress={() => setSettings((current) => ({ ...current, roundEndMode: mode }))}
+              />
+            ))}
+          </View>
         </View>
-      </View>
+      </Stage>
 
-      <View style={styles.section}>
+      <Stage>
         <AppText variant="label">Category packs</AppText>
         <AppText variant="caption">We will deal 6 categories from the packs you pick.</AppText>
         <View style={styles.packs}>
@@ -115,7 +118,7 @@ export default function CreateScreen() {
             );
           })}
         </View>
-      </View>
+      </Stage>
 
       <View style={styles.actions}>
         <Button
@@ -130,8 +133,11 @@ export default function CreateScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: {
-    gap: spacing.sm,
+  hero: {
+    alignItems: 'center',
+  },
+  center: {
+    textAlign: 'center',
   },
   section: {
     gap: spacing.sm,
@@ -148,15 +154,20 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   pack: {
-    ...panelStyle,
+    backgroundColor: colors.hud,
+    borderRadius: 12,
     padding: spacing.md,
     gap: 4,
+    borderWidth: 2,
+    borderColor: 'transparent',
   },
   packOn: {
-    backgroundColor: colors.inkSoft,
+    borderColor: colors.gold,
+    backgroundColor: 'rgba(212, 180, 90, 0.12)',
   },
   packName: {
     fontSize: 16,
+    color: colors.cream,
   },
   actions: {
     gap: spacing.sm,

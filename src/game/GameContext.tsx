@@ -37,8 +37,12 @@ function youPlayer(name: string, isHost: boolean): Player {
   };
 }
 
-function npcPlayers(count: number, startIndex: number, hostFirst = false): Player[] {
-  return NPC_NAMES.slice(0, count).map((name, index) => ({
+const EXTRA_NPC_NAMES = ['Ash', 'Quinn', 'Ira'] as const;
+
+function npcPlayers(count: number, startIndex: number, hostFirst = false, skipName?: string): Player[] {
+  const skip = skipName?.trim().toLowerCase();
+  const names = [...NPC_NAMES, ...EXTRA_NPC_NAMES].filter((name) => name.toLowerCase() !== skip);
+  return names.slice(0, count).map((name, index) => ({
     id: createId('npc'),
     name,
     color: avatarPalette[(startIndex + index) % avatarPalette.length],
@@ -51,8 +55,8 @@ function npcPlayers(count: number, startIndex: number, hostFirst = false): Playe
 function seatPlayers(name: string, limit: GameSettings['playerLimit'], youAreHost: boolean): Player[] {
   const you = youPlayer(name, youAreHost);
   const npcCount = Math.max(1, limit - 1);
-  if (youAreHost) return [you, ...npcPlayers(npcCount, 1)];
-  return [...npcPlayers(npcCount, 2, true), you];
+  if (youAreHost) return [you, ...npcPlayers(npcCount, 1, false, name)];
+  return [...npcPlayers(npcCount, 2, true, name), you];
 }
 
 function freshGame(name: string, settings: GameSettings, code: string, youAreHost: boolean): Game {

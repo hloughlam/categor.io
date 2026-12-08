@@ -4,11 +4,13 @@ import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
+import { CodeWell } from '@/components/CodeWell';
 import { Screen } from '@/components/Screen';
+import { Stage } from '@/components/Stage';
 import { TextField } from '@/components/TextField';
 import { useGame } from '@/game/GameContext';
 import { hrefForPhase } from '@/game/routes';
-import { spacing } from '@/theme';
+import { colors, spacing } from '@/theme';
 
 export default function JoinScreen() {
   const { playerName, setPlayerName, joinGame, game } = useGame();
@@ -18,41 +20,35 @@ export default function JoinScreen() {
   if (game) return <Redirect href={hrefForPhase(game.phase)} />;
 
   return (
-    <Screen scene="grove">
-      <View style={styles.header}>
+    <Screen scene="home">
+      <Stage style={styles.stage}>
         <AppText variant="label">Join a game</AppText>
-        <AppText variant="title">Enter a room code</AppText>
-        <AppText variant="caption">Any four-letter code works in this prototype.</AppText>
-      </View>
-
-      <TextField
-        label="Your name"
-        placeholder="Maya, Jules, you..."
-        autoCapitalize="words"
-        autoCorrect={false}
-        maxLength={16}
-        value={playerName}
-        onChangeText={setPlayerName}
-      />
-
-      <TextField
-        label="Room code"
-        placeholder="KITE"
-        autoCapitalize="characters"
-        autoCorrect={false}
-        maxLength={4}
-        value={code}
-        onChangeText={(value) => {
-          setCode(value.toUpperCase().replace(/[^A-Z]/g, ''));
-          setError('');
-        }}
-      />
-
-      {error ? <AppText style={styles.error}>{error}</AppText> : null}
+        <AppText variant="title">Step into a room</AppText>
+        <AppText variant="caption" style={styles.center}>
+          Four letter plaques. Type a code — any four letters work in this prototype.
+        </AppText>
+        <CodeWell
+          value={code}
+          onChange={(next) => {
+            setCode(next);
+            setError('');
+          }}
+        />
+        <TextField
+          label="Your name"
+          placeholder="Maya, Jules, you..."
+          autoCapitalize="words"
+          autoCorrect={false}
+          maxLength={16}
+          value={playerName}
+          onChangeText={setPlayerName}
+        />
+        {error ? <AppText style={styles.error}>{error}</AppText> : null}
+      </Stage>
 
       <View style={styles.actions}>
         <Button
-          label="Join room"
+          label="Enter the grove"
           disabled={code.length !== 4 || playerName.trim().length < 2}
           onPress={() => {
             if (!joinGame(code)) setError('Need a name and a four-letter code.');
@@ -65,14 +61,18 @@ export default function JoinScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: {
-    gap: spacing.sm,
-    paddingTop: spacing.xl,
+  stage: {
+    alignItems: 'stretch',
+    gap: spacing.md,
+  },
+  center: {
+    textAlign: 'center',
   },
   actions: {
     gap: spacing.sm,
   },
   error: {
-    color: '#FF8A7A',
+    color: colors.coral,
+    textAlign: 'center',
   },
 });
