@@ -22,7 +22,7 @@ export default function HomeScreen() {
     <Screen scene="home">
       <Stage style={styles.hero}>
         <View style={styles.heroTop}>
-          <LetterTile letter="A" size={108} />
+          <LetterTile letter={(playerName.trim()[0] ?? 'A').toUpperCase()} size={108} />
           <AppText variant="label" style={styles.eyebrow}>
             {brand.eyebrow}
           </AppText>

@@ -13,8 +13,8 @@ import { hrefForPhase } from '@/game/routes';
 import { colors, spacing } from '@/theme';
 
 export default function JoinScreen() {
-  const { playerName, setPlayerName, joinGame, game } = useGame();
-  const [code, setCode] = useState('');
+  const { playerName, setPlayerName, joinGame, game, lastCode } = useGame();
+  const [code, setCode] = useState(lastCode);
   const [error, setError] = useState('');
 
   if (game) return <Redirect href={hrefForPhase(game.phase)} />;
@@ -54,7 +54,7 @@ export default function JoinScreen() {
             if (!joinGame(code)) setError('Need a name and a four-letter code.');
           }}
         />
-        <Button label="Back" variant="ghost" onPress={() => router.back()} />
+        <Button label="Back" variant="ghost" onPress={() => router.replace('/')} />
       </View>
     </Screen>
   );

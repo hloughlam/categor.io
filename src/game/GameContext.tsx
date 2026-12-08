@@ -1,18 +1,19 @@
 import { router } from 'expo-router';
-import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
-import { avatarPalette } from '@/theme';
-
-import { addScores, createId, emptyTotals, NPC_NAMES, pickLetter, randomCode } from './catalog';
+import { addScores, pickLetter, randomCode } from './catalog';
+import { loadDeviceMemory, saveDeviceMemory } from './deviceStore';
 import { applyFinishedRound } from './finishRound';
 import { generateNpcAnswers } from './npc';
-import { categoriesFromPacks } from './packs';
-import { defaultSettings, type Game, type GameSettings, type Player } from './types';
+import { freshGame, startJoinedGame } from './startGame';
+import { defaultSettings, type Game, type GameSettings } from './types';
 import { verifyRoundAnswers } from './verify';
 
 type GameContextValue = {
   playerName: string;
   setPlayerName: (name: string) => void;
+  lastSettings: GameSettings;
+  lastCode: string;
   game: Game | null;
   createGame: (settings?: GameSettings) => boolean;
   joinGame: (code: string) => boolean;
@@ -26,83 +27,64 @@ type GameContextValue = {
 
 const GameContext = createContext<GameContextValue | null>(null);
 
-function youPlayer(name: string, isHost: boolean): Player {
-  return {
-    id: 'you',
-    name: name.trim(),
-    color: avatarPalette[0],
-    isHost,
-    isYou: true,
-    isNpc: false,
-  };
-}
-
-const EXTRA_NPC_NAMES = ['Ash', 'Quinn', 'Ira'] as const;
-
-function npcPlayers(count: number, startIndex: number, hostFirst = false, skipName?: string): Player[] {
-  const skip = skipName?.trim().toLowerCase();
-  const names = [...NPC_NAMES, ...EXTRA_NPC_NAMES].filter((name) => name.toLowerCase() !== skip);
-  return names.slice(0, count).map((name, index) => ({
-    id: createId('npc'),
-    name,
-    color: avatarPalette[(startIndex + index) % avatarPalette.length],
-    isHost: hostFirst && index === 0,
-    isYou: false,
-    isNpc: true,
-  }));
-}
-
-function seatPlayers(name: string, limit: GameSettings['playerLimit'], youAreHost: boolean): Player[] {
-  const you = youPlayer(name, youAreHost);
-  const npcCount = Math.max(1, limit - 1);
-  if (youAreHost) return [you, ...npcPlayers(npcCount, 1, false, name)];
-  return [...npcPlayers(npcCount, 2, true, name), you];
-}
-
-function freshGame(name: string, settings: GameSettings, code: string, youAreHost: boolean): Game {
-  const players = seatPlayers(name, settings.playerLimit, youAreHost);
-  const { letter, used } = pickLetter([]);
-  return {
-    code,
-    phase: 'lobby',
-    letter,
-    usedLetters: used,
-    players,
-    categories: categoriesFromPacks(settings.packIds),
-    settings,
-    answers: { you: {} },
-    score: null,
-    totals: emptyTotals(players.map((player) => player.id)),
-    roundNumber: 1,
-  };
-}
-
 export function GameProvider({ children }: { children: ReactNode }) {
   const [playerName, setPlayerName] = useState('');
+  const [lastSettings, setLastSettings] = useState<GameSettings>({
+    ...defaultSettings,
+    packIds: [...defaultSettings.packIds],
+  });
+  const [lastCode, setLastCode] = useState('');
+  const [hydrated, setHydrated] = useState(false);
   const [game, setGame] = useState<Game | null>(null);
   const finishing = useRef(false);
   const finishEpoch = useRef(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    void loadDeviceMemory().then((memory) => {
+      if (cancelled) return;
+      if (memory) {
+        setPlayerName(memory.playerName);
+        setLastSettings(memory.settings);
+        setLastCode(memory.lastCode);
+      }
+      setHydrated(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    void saveDeviceMemory({ playerName, settings: lastSettings, lastCode });
+  }, [hydrated, playerName, lastSettings, lastCode]);
 
   const value = useMemo<GameContextValue>(
     () => ({
       playerName,
       setPlayerName,
+      lastSettings,
+      lastCode,
       game,
-      createGame: (settings = defaultSettings) => {
+      createGame: (settings = lastSettings) => {
         const name = playerName.trim();
         if (name.length < 2) return false;
+        const code = randomCode();
         finishEpoch.current += 1;
         finishing.current = false;
-        setGame(freshGame(name, settings, randomCode(), true));
+        setLastSettings(settings);
+        setLastCode(code);
+        setGame(freshGame(name, settings, code, true));
         return true;
       },
       joinGame: (code) => {
-        const name = playerName.trim();
-        const trimmedCode = code.trim().toUpperCase();
-        if (name.length < 2 || !/^[A-Z]{4}$/.test(trimmedCode)) return false;
+        const next = startJoinedGame(playerName, code);
+        if (!next) return false;
         finishEpoch.current += 1;
         finishing.current = false;
-        setGame(freshGame(name, defaultSettings, trimmedCode, false));
+        setLastCode(next.code);
+        setGame(next);
         return true;
       },
       startRound: () => {
@@ -212,8 +194,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
         router.replace('/');
       },
     }),
-    [game, playerName],
+    [game, playerName, lastSettings, lastCode],
   );
+
+  if (!hydrated) return null;
 
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;
 }
