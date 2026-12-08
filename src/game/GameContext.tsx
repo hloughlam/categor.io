@@ -8,7 +8,7 @@ import { applyFinishedRound } from './finishRound';
 import { generateNpcAnswers } from './npc';
 import { categoriesFromPacks } from './packs';
 import { defaultSettings, type Game, type GameSettings, type Player } from './types';
-import { findRejectedAnswers } from './verify';
+import { verifyRoundAnswers } from './verify';
 
 type GameContextValue = {
   playerName: string;
@@ -151,15 +151,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
         setGame({ ...current, answers, checking: true });
         const snapshot = { epoch, code: current.code, roundNumber: current.roundNumber, answers };
         try {
-          const rejected = await findRejectedAnswers(
-            current.players,
-            current.categories,
-            answers,
-            current.letter,
-          );
-          setGame((latest) => applyFinishedRound(latest, snapshot, rejected, finishEpoch.current));
+          await verifyRoundAnswers(current.players, current.categories, answers, current.letter);
+          setGame((latest) => applyFinishedRound(latest, snapshot, finishEpoch.current));
         } catch {
-          setGame((latest) => applyFinishedRound(latest, snapshot, new Set(), finishEpoch.current));
+          setGame((latest) => applyFinishedRound(latest, snapshot, finishEpoch.current));
         } finally {
           if (epoch === finishEpoch.current) finishing.current = false;
         }

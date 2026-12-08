@@ -3,17 +3,36 @@ import { describe, it } from 'node:test';
 
 import {
   classifyEntity,
-  findRejectedAnswers,
   needsEntityCheck,
   titleSupportsCategory,
   titlesMatch,
+  verifyRoundAnswers,
   type EntityLookup,
 } from './verify';
+import { scoreRound } from './scoring';
 import type { Category, Player } from './types';
 
 function lookup(map: Record<string, Awaited<ReturnType<EntityLookup>>>): EntityLookup {
   return async (query) => map[query] ?? { ok: true, titles: [] };
 }
+
+function recordingLookup(map: Record<string, Awaited<ReturnType<EntityLookup>>>) {
+  const queries: string[] = [];
+  const fn: EntityLookup = async (query) => {
+    queries.push(query);
+    return map[query] ?? { ok: true, titles: [] };
+  };
+  return { fn, queries };
+}
+
+const you: Player = {
+  id: 'you',
+  name: 'Ada',
+  color: '#000',
+  isHost: true,
+  isYou: true,
+  isNpc: false,
+};
 
 describe('needsEntityCheck', () => {
   it('verifies factual named-entity categories only', () => {
@@ -96,6 +115,17 @@ describe('titleSupportsCategory', () => {
     assert.equal(titleSupportsCategory('Python (programming language)', 'language'), true);
     assert.equal(titleSupportsCategory('Python (programming language)', 'animal'), false);
   });
+
+  it('confirms identifiable people and aliases, not surnames', () => {
+    assert.equal(titleSupportsCategory('Barack Obama', 'person', 'Barack Obama'), true);
+    assert.equal(titleSupportsCategory('Barack Obama (president)', 'person', 'Barack Obama'), true);
+    assert.equal(titleSupportsCategory('Lady Gaga', 'person', 'Gaga'), true);
+    assert.equal(titleSupportsCategory('Lady Gaga (singer)', 'person', 'Gaga'), true);
+    assert.equal(titleSupportsCategory('Will Smith (actor)', 'person', 'Will Smith'), true);
+    assert.equal(titleSupportsCategory('Smith (surname)', 'person', 'Smith'), false);
+    assert.equal(titleSupportsCategory('Will Smith', 'person', 'Smith'), false);
+    assert.equal(titleSupportsCategory('Will Smith (actor)', 'person', 'Smith'), false);
+  });
 });
 
 describe('classifyEntity', () => {
@@ -106,11 +136,12 @@ describe('classifyEntity', () => {
     assert.equal(await classifyEntity('movie', 'Interstellar', real), 'real');
   });
 
-  it('does not treat a successful empty search as fake', async () => {
-    const empty = lookup({
+  it('leaves a successful empty search unconfirmed instead of fake', async () => {
+    const { fn, queries } = recordingLookup({
       'Iblorbocalypse film': { ok: true, titles: [] },
     });
-    assert.equal(await classifyEntity('movie', 'Iblorbocalypse', empty), 'unknown');
+    assert.equal(await classifyEntity('movie', 'Iblorbocalypse', fn), 'unknown');
+    assert.deepEqual(queries, ['Iblorbocalypse film']);
   });
 
   it('does not penalize legitimate answers Wikipedia fails to return', async () => {
@@ -142,11 +173,7 @@ describe('classifyEntity', () => {
       'real',
     );
     assert.equal(
-      await classifyEntity(
-        'city',
-        'NYC',
-        lookup({ 'NYC city': { ok: true, titles: ['New York (city)'] } }),
-      ),
+      await classifyEntity('city', 'NYC', lookup({ 'NYC city': { ok: true, titles: ['New York (city)'] } })),
       'real',
     );
     assert.equal(
@@ -158,11 +185,7 @@ describe('classifyEntity', () => {
       'real',
     );
     assert.equal(
-      await classifyEntity(
-        'city',
-        'LA',
-        lookup({ 'LA city': { ok: true, titles: ['Los Angeles (city)'] } }),
-      ),
+      await classifyEntity('city', 'LA', lookup({ 'LA city': { ok: true, titles: ['Los Angeles (city)'] } })),
       'real',
     );
     assert.equal(
@@ -177,27 +200,15 @@ describe('classifyEntity', () => {
 
   it('does not treat an exact Wikipedia title as proof of the requested category', async () => {
     assert.equal(
-      await classifyEntity(
-        'movie',
-        'Paris',
-        lookup({ 'Paris film': { ok: true, titles: ['Paris'] } }),
-      ),
+      await classifyEntity('movie', 'Paris', lookup({ 'Paris film': { ok: true, titles: ['Paris'] } })),
       'unknown',
     );
     assert.equal(
-      await classifyEntity(
-        'movie',
-        'Paris',
-        lookup({ 'Paris film': { ok: true, titles: ['Paris (city)'] } }),
-      ),
+      await classifyEntity('movie', 'Paris', lookup({ 'Paris film': { ok: true, titles: ['Paris (city)'] } })),
       'unknown',
     );
     assert.equal(
-      await classifyEntity(
-        'movie',
-        'Apple',
-        lookup({ 'Apple film': { ok: true, titles: ['Apple (company)'] } }),
-      ),
+      await classifyEntity('movie', 'Apple', lookup({ 'Apple film': { ok: true, titles: ['Apple (company)'] } })),
       'unknown',
     );
     assert.equal(
@@ -218,15 +229,50 @@ describe('classifyEntity', () => {
     );
   });
 
-  it('does not confirm a person from an ambiguous surname', async () => {
-    const people = lookup({
-      Smith: { ok: true, titles: ['Will Smith', 'Adam Smith', 'Smith (surname)'] },
-      Lee: { ok: true, titles: ['Bruce Lee', 'Stan Lee'] },
-      Johnson: { ok: true, titles: ['Dwayne Johnson', 'Andrew Johnson'] },
+  it('queries Wikipedia for people and confirms full names and aliases', async () => {
+    const obama = recordingLookup({
+      'Barack Obama person': { ok: true, titles: ['Barack Obama'] },
     });
-    assert.equal(await classifyEntity('person', 'Smith', people), 'unknown');
-    assert.equal(await classifyEntity('person', 'Lee', people), 'unknown');
-    assert.equal(await classifyEntity('person', 'Johnson', people), 'unknown');
+    const gaga = recordingLookup({
+      'Lady Gaga person': { ok: true, titles: ['Lady Gaga', 'Lady Gaga (singer)'] },
+    });
+    const alias = recordingLookup({
+      'Gaga person': { ok: true, titles: ['Lady Gaga'] },
+    });
+    const will = recordingLookup({
+      'Will Smith person': { ok: true, titles: ['Will Smith (actor)'] },
+    });
+
+    assert.equal(await classifyEntity('person', 'Barack Obama', obama.fn), 'real');
+    assert.deepEqual(obama.queries, ['Barack Obama person']);
+    assert.equal(await classifyEntity('person', 'Lady Gaga', gaga.fn), 'real');
+    assert.deepEqual(gaga.queries, ['Lady Gaga person']);
+    assert.equal(await classifyEntity('person', 'Will Smith', will.fn), 'real');
+    assert.deepEqual(will.queries, ['Will Smith person']);
+    // Gaga is in the word bank, so the alias is covered by titlesMatch; this still
+    // proves a non-bank alias query would confirm Lady Gaga if the bank missed.
+    assert.equal(titlesMatch('Gaga', 'Lady Gaga', 'person'), true);
+    assert.equal(await classifyEntity('person', 'Gaga', alias.fn), 'real');
+    assert.deepEqual(alias.queries, []);
+  });
+
+  it('queries Wikipedia for surnames and still does not confirm them', async () => {
+    const smith = recordingLookup({
+      'Smith person': { ok: true, titles: ['Will Smith', 'Adam Smith', 'Smith (surname)'] },
+    });
+    const lee = recordingLookup({
+      'Lee person': { ok: true, titles: ['Bruce Lee', 'Stan Lee'] },
+    });
+    const johnson = recordingLookup({
+      'Johnson person': { ok: true, titles: ['Dwayne Johnson', 'Andrew Johnson'] },
+    });
+
+    assert.equal(await classifyEntity('person', 'Smith', smith.fn), 'unknown');
+    assert.deepEqual(smith.queries, ['Smith person']);
+    assert.equal(await classifyEntity('person', 'Lee', lee.fn), 'unknown');
+    assert.deepEqual(lee.queries, ['Lee person']);
+    assert.equal(await classifyEntity('person', 'Johnson', johnson.fn), 'unknown');
+    assert.deepEqual(johnson.queries, ['Johnson person']);
   });
 
   it('does not treat a prefix OpenSearch hit as proof of a real entity', async () => {
@@ -236,11 +282,12 @@ describe('classifyEntity', () => {
     assert.equal(await classifyEntity('movie', 'Interstellar', nearMiss), 'unknown');
   });
 
-  it('does not mark answers fake when any lookup errors or times out', async () => {
-    const timeout = lookup({
+  it('does not mark answers fake when a lookup errors or times out', async () => {
+    const timeout = recordingLookup({
       'Iblorbocalypse film': { ok: false },
     });
-    assert.equal(await classifyEntity('movie', 'Iblorbocalypse', timeout), 'unknown');
+    assert.equal(await classifyEntity('movie', 'Iblorbocalypse', timeout.fn), 'unknown');
+    assert.deepEqual(timeout.queries, ['Iblorbocalypse film']);
   });
 
   it('does not Wikipedia-check creative house rules or descriptive categories', async () => {
@@ -261,48 +308,68 @@ describe('classifyEntity', () => {
   });
 });
 
-describe('findRejectedAnswers', () => {
-  const you: Player = {
-    id: 'you',
-    name: 'Ada',
-    color: '#000',
-    isHost: true,
-    isYou: true,
-    isNpc: false,
-  };
+describe('verifyRoundAnswers', () => {
   const movie: Category = { id: 'movie', label: 'Movies' };
+  const person: Category = { id: 'person', label: 'Famous people' };
   const picnic: Category = { id: 'picnic', label: 'Never bring to a picnic' };
 
-  it('does not reject a successful search with no matching title', async () => {
-    const rejected = await findRejectedAnswers(
+  it('looks up invented named entities but does not reject them', async () => {
+    const { fn, queries } = recordingLookup({
+      'Iblorbocalypse film': { ok: true, titles: [] },
+    });
+
+    await verifyRoundAnswers(
       [you],
       [movie, picnic],
-      {
-        you: {
-          movie: 'Iblorbocalypse',
-          picnic: 'Invisible ants',
-        },
-      },
+      { you: { movie: 'Iblorbocalypse', picnic: 'Invisible ants' } },
       'I',
-      lookup({
-        'Iblorbocalypse film': { ok: true, titles: [] },
-      }),
+      fn,
     );
 
-    assert.equal(rejected.size, 0);
+    assert.deepEqual(queries, ['Iblorbocalypse film']);
+    const scored = scoreRound({
+      players: [you],
+      categories: [movie, picnic],
+      answers: { you: { movie: 'Iblorbocalypse', picnic: 'Invisible ants' } },
+      letter: 'I',
+    });
+    assert.equal(scored.breakdown.find((entry) => entry.categoryId === 'movie')?.reason, 'unique');
+    assert.equal(scored.totals.you, 4);
   });
 
-  it('never rejects when a request fails', async () => {
-    const rejected = await findRejectedAnswers(
-      [you],
-      [movie],
-      { you: { movie: 'Iblorbocalypse' } },
-      'I',
-      lookup({
-        'Iblorbocalypse film': { ok: false },
-      }),
-    );
+  it('leaves answers eligible after a timeout or empty search', async () => {
+    const empty = recordingLookup({
+      'Iblorbocalypse film': { ok: true, titles: [] },
+    });
+    const timeout = recordingLookup({
+      'Iblorbocalypse film': { ok: false },
+    });
 
-    assert.equal(rejected.size, 0);
+    await verifyRoundAnswers([you], [movie], { you: { movie: 'Iblorbocalypse' } }, 'I', empty.fn);
+    await verifyRoundAnswers([you], [movie], { you: { movie: 'Iblorbocalypse' } }, 'I', timeout.fn);
+
+    assert.deepEqual(empty.queries, ['Iblorbocalypse film']);
+    assert.deepEqual(timeout.queries, ['Iblorbocalypse film']);
+    assert.equal(
+      scoreRound({
+        players: [you],
+        categories: [movie],
+        answers: { you: { movie: 'Iblorbocalypse' } },
+        letter: 'I',
+      }).totals.you,
+      2,
+    );
+  });
+
+  it('queries people during round verification', async () => {
+    const { fn, queries } = recordingLookup({
+      'Smith person': { ok: true, titles: ['Will Smith', 'Smith (surname)'] },
+      'Gaga person': { ok: true, titles: ['Lady Gaga'] },
+    });
+
+    await verifyRoundAnswers([you], [person], { you: { person: 'Smith' } }, 'S', fn);
+    await verifyRoundAnswers([you], [person], { you: { person: 'Lady Gaga' } }, 'L', fn);
+
+    assert.deepEqual(queries, ['Smith person', 'Lady Gaga person']);
   });
 });

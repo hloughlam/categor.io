@@ -11,7 +11,6 @@ export type FinishSnapshot = {
 export function applyFinishedRound(
   latest: Game | null,
   snapshot: FinishSnapshot,
-  rejected: Set<string>,
   currentEpoch: number,
 ): Game | null {
   if (!latest) return latest;
@@ -28,6 +27,6 @@ export function applyFinishedRound(
   return {
     ...frozen,
     phase: 'reveal',
-    score: scoreRound(frozen, rejected),
+    score: scoreRound(frozen),
   };
 }

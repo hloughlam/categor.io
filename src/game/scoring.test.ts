@@ -42,13 +42,12 @@ describe('isValidForLetter', () => {
 });
 
 describe('scoreRound', () => {
-  it('awards +2 unique and +1 matching, and 0 for empty, invalid, or fake', () => {
+  it('awards +2 unique and +1 matching, and 0 for empty or invalid', () => {
     const result = scoreRound(
       game({
         you: { movie: 'Inception', picnic: 'Invisible ants' },
         'npc-1': { movie: 'Inception', picnic: 'Ice sculptures' },
       }),
-      new Set(['npc-1::picnic']),
     );
 
     const byKey = Object.fromEntries(
@@ -61,12 +60,12 @@ describe('scoreRound', () => {
     assert.equal(byKey['npc-1:movie']?.reason, 'shared');
     assert.equal(byKey['you:picnic']?.points, 2);
     assert.equal(byKey['you:picnic']?.reason, 'unique');
-    assert.equal(byKey['npc-1:picnic']?.points, 0);
-    assert.equal(byKey['npc-1:picnic']?.reason, 'fake');
-    assert.deepEqual(result.totals, { you: 3, 'npc-1': 1 });
+    assert.equal(byKey['npc-1:picnic']?.points, 2);
+    assert.equal(byKey['npc-1:picnic']?.reason, 'unique');
+    assert.deepEqual(result.totals, { you: 3, 'npc-1': 3 });
   });
 
-  it('scores invalid starting letters as 0 without treating them as fake', () => {
+  it('scores invalid starting letters as 0', () => {
     const result = scoreRound(
       game({
         you: { movie: 'Batman', picnic: '' },
@@ -87,21 +86,33 @@ describe('scoreRound', () => {
     assert.deepEqual(result.totals, { you: 0, 'npc-1': 0 });
   });
 
-  it('does not let a fake answer share points with a real duplicate', () => {
-    const result = scoreRound(
+  it('scores confirmed and unconfirmed letter-valid answers the same way', () => {
+    const confirmed = scoreRound(
       game({
         you: { movie: 'Inception', picnic: 'Ice' },
-        'npc-1': { movie: 'Inception', picnic: 'Ice' },
+        'npc-1': { movie: 'Interstellar', picnic: 'Igloos' },
       }),
-      new Set(['npc-1::movie']),
+    );
+    const unconfirmed = scoreRound(
+      game({
+        you: { movie: 'Iblorbocalypse', picnic: 'Ice' },
+        'npc-1': { movie: 'Iblorbocalypse', picnic: 'Igloos' },
+      }),
     );
 
-    const movies = result.breakdown.filter((entry) => entry.categoryId === 'movie');
-    const yours = movies.find((entry) => entry.playerId === 'you');
-    const theirs = movies.find((entry) => entry.playerId === 'npc-1');
-    assert.equal(yours?.points, 2);
-    assert.equal(yours?.reason, 'unique');
-    assert.equal(theirs?.points, 0);
-    assert.equal(theirs?.reason, 'fake');
+    assert.equal(confirmed.breakdown.find((entry) => entry.playerId === 'you' && entry.categoryId === 'movie')?.points, 2);
+    assert.equal(confirmed.breakdown.find((entry) => entry.playerId === 'you' && entry.categoryId === 'movie')?.reason, 'unique');
+    assert.equal(
+      unconfirmed.breakdown.find((entry) => entry.playerId === 'you' && entry.categoryId === 'movie')?.points,
+      1,
+    );
+    assert.equal(
+      unconfirmed.breakdown.find((entry) => entry.playerId === 'you' && entry.categoryId === 'movie')?.reason,
+      'shared',
+    );
+    assert.equal(
+      unconfirmed.breakdown.find((entry) => entry.playerId === 'npc-1' && entry.categoryId === 'movie')?.reason,
+      'shared',
+    );
   });
 });

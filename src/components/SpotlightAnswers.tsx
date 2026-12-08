@@ -21,7 +21,6 @@ const classification: Record<
   shared: { label: 'MATCH', points: '+1', color: colors.mint, fill: 'rgba(111, 191, 144, 0.12)' },
   empty: { label: 'BLANK', points: '0', color: colors.creamMuted, fill: 'rgba(8, 18, 14, 0.35)' },
   invalid: { label: 'INVALID', points: '0', color: colors.coral, fill: 'rgba(212, 115, 58, 0.12)' },
-  fake: { label: 'FAKE', points: '0', color: colors.coral, fill: 'rgba(212, 115, 58, 0.12)' },
 };
 
 function AnswerTile({

@@ -33,7 +33,7 @@ export type GameSettings = {
 
 export type Answers = Record<string, Record<string, string>>;
 
-export type ScoreReason = 'empty' | 'invalid' | 'fake' | 'unique' | 'shared';
+export type ScoreReason = 'empty' | 'invalid' | 'unique' | 'shared';
 
 export type CategoryScore = {
   categoryId: string;

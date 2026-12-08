@@ -29,6 +29,7 @@ const SEARCH_HINT: Record<string, string> = {
   language: 'programming language',
   startup: 'company',
   hero: 'superhero',
+  person: 'person',
 };
 
 const CATEGORY_MARKERS: Record<string, string[]> = {
@@ -42,7 +43,24 @@ const CATEGORY_MARKERS: Record<string, string[]> = {
   language: ['language', 'programming language'],
   startup: ['company', 'software', 'product', 'startup'],
   hero: ['character', 'superhero', 'comics'],
+  person: [
+    'singer',
+    'actor',
+    'actress',
+    'musician',
+    'politician',
+    'writer',
+    'author',
+    'rapper',
+    'comedian',
+    'director',
+    'artist',
+    'athlete',
+    'president',
+  ],
 };
+
+const NOT_A_PERSON = ['surname', 'family name', 'given name'];
 
 const ALIASES: Record<string, Record<string, string>> = {
   country: {
@@ -86,6 +104,8 @@ export type LookupResult = { ok: true; titles: string[] } | { ok: false };
 
 export type EntityLookup = (query: string) => Promise<LookupResult>;
 
+export type EntityVerdict = 'real' | 'unknown';
+
 export function needsEntityCheck(categoryId: string) {
   return ENTITY_IDS.has(categoryId);
 }
@@ -128,9 +148,27 @@ function parenthetical(title: string) {
   return match?.[1] ?? '';
 }
 
-export function titleSupportsCategory(title: string, categoryId: string) {
-  const own = CATEGORY_MARKERS[categoryId] ?? [];
+function identifiablePerson(answer: string) {
+  return coreName(answer, 'person').split(' ').filter(Boolean).length >= 2;
+}
+
+/**
+ * People: confirm full names and aliases that expand to a full name (Gaga → Lady Gaga).
+ * A single token is never enough, so Smith/Lee/Johnson stay unconfirmed even if Wikipedia
+ * returns famous people with that surname. Primary biographies often have no parenthetical;
+ * those count only for identifiable names. Surname articles never count.
+ */
+export function titleSupportsCategory(title: string, categoryId: string, answer = '') {
   const note = parenthetical(title);
+
+  if (categoryId === 'person') {
+    if (!identifiablePerson(answer)) return false;
+    if (containsMarker(note, NOT_A_PERSON)) return false;
+    if (!note) return true;
+    return containsMarker(note, CATEGORY_MARKERS.person);
+  }
+
+  const own = CATEGORY_MARKERS[categoryId] ?? [];
   return Boolean(note && own.length > 0 && containsMarker(note, own));
 }
 
@@ -179,7 +217,7 @@ export async function classifyEntity(
   categoryId: string,
   answer: string,
   lookup: EntityLookup = wikipediaLookup,
-): Promise<'real' | 'fake' | 'unknown'> {
+): Promise<EntityVerdict> {
   if (!needsEntityCheck(categoryId)) return 'real';
   if (inWordBank(categoryId, answer)) return 'real';
 
@@ -190,21 +228,21 @@ export async function classifyEntity(
   if (!result.ok) return 'unknown';
 
   const confirmed = result.titles.some(
-    (title) => titlesMatch(answer, title, categoryId) && titleSupportsCategory(title, categoryId),
+    (title) => titlesMatch(answer, title, categoryId) && titleSupportsCategory(title, categoryId, answer),
   );
   return confirmed ? 'real' : 'unknown';
 }
 
-export async function findRejectedAnswers(
+/** Wikipedia can confirm; it never rejects. Unconfirmed answers still score normally. */
+export async function verifyRoundAnswers(
   players: Player[],
   categories: Category[],
   answers: Answers,
   letter: string,
   lookup: EntityLookup = wikipediaLookup,
-): Promise<Set<string>> {
-  const pending = new Map<string, Promise<'real' | 'fake' | 'unknown'>>();
-  const rejected = new Set<string>();
-  const jobs: Promise<void>[] = [];
+): Promise<void> {
+  const pending = new Map<string, Promise<EntityVerdict>>();
+  const jobs: Promise<EntityVerdict>[] = [];
 
   for (const player of players) {
     for (const category of categories) {
@@ -218,15 +256,9 @@ export async function findRejectedAnswers(
         check = classifyEntity(category.id, answer, lookup);
         pending.set(cacheKey, check);
       }
-
-      jobs.push(
-        check.then((verdict) => {
-          if (verdict === 'fake') rejected.add(`${player.id}::${category.id}`);
-        }),
-      );
+      jobs.push(check);
     }
   }
 
   await Promise.all(jobs);
-  return rejected;
 }
