@@ -41,6 +41,7 @@ export type CategoryScore = {
   answer: string;
   points: number;
   reason: ScoreReason;
+  confirmed?: boolean;
 };
 
 export type RoundScore = {
@@ -60,6 +61,7 @@ export type Game = {
   score: RoundScore | null;
   totals: Record<string, number>;
   roundNumber: number;
+  checking?: boolean;
 };
 
 export const defaultSettings: GameSettings = {

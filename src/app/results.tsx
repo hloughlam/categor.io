@@ -79,6 +79,7 @@ function RevealShow({ game }: { game: Game }) {
         text: row?.answer ?? '',
         points: row?.points ?? 0,
         reason: row?.reason ?? 'empty',
+        confirmed: row?.confirmed,
       };
     }
     return next;

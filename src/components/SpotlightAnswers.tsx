@@ -11,6 +11,7 @@ export type SpotlightRow = {
   text: string;
   points: number;
   reason: ScoreReason;
+  confirmed?: boolean;
 };
 
 const classification: Record<
@@ -98,15 +99,22 @@ function AnswerTile({
         </View>
         <AppText style={styles.answer}>{row.text.trim() || '—'}</AppText>
         {classified ? (
-          <Animated.View
-            style={[
-              styles.stamp,
-              { backgroundColor: mark.color, opacity: stampOpacity, transform: [{ scale: stamp }] },
-            ]}>
-            <AppText variant="stamp" style={styles.stampLabel}>
-              {mark.label} {mark.points}
-            </AppText>
-          </Animated.View>
+          <>
+            <Animated.View
+              style={[
+                styles.stamp,
+                { backgroundColor: mark.color, opacity: stampOpacity, transform: [{ scale: stamp }] },
+              ]}>
+              <AppText variant="stamp" style={styles.stampLabel}>
+                {mark.label} {mark.points}
+              </AppText>
+            </Animated.View>
+            {row.confirmed ? (
+              <AppText variant="caption" style={styles.found}>
+                Found
+              </AppText>
+            ) : null}
+          </>
         ) : null}
       </View>
     </Animated.View>
@@ -199,5 +207,9 @@ const styles = StyleSheet.create({
   },
   stampLabel: {
     color: colors.ink,
+  },
+  found: {
+    color: colors.mint,
+    fontFamily: fonts.medium,
   },
 });

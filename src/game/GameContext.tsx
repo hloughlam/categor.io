@@ -1,13 +1,14 @@
 import { router } from 'expo-router';
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { avatarPalette } from '@/theme';
 
 import { addScores, createId, emptyTotals, NPC_NAMES, pickLetter, randomCode } from './catalog';
+import { applyFinishedRound } from './finishRound';
 import { generateNpcAnswers } from './npc';
 import { categoriesFromPacks } from './packs';
-import { scoreRound } from './scoring';
 import { defaultSettings, type Game, type GameSettings, type Player } from './types';
+import { verifyRoundAnswers } from './verify';
 
 type GameContextValue = {
   playerName: string;
@@ -17,7 +18,7 @@ type GameContextValue = {
   joinGame: (code: string) => boolean;
   startRound: () => void;
   setAnswer: (categoryId: string, value: string) => void;
-  finishRound: () => void;
+  finishRound: () => Promise<void>;
   continueAfterReveal: () => void;
   playAgain: () => void;
   leaveGame: () => void;
@@ -75,6 +76,8 @@ function freshGame(name: string, settings: GameSettings, code: string, youAreHos
 export function GameProvider({ children }: { children: ReactNode }) {
   const [playerName, setPlayerName] = useState('');
   const [game, setGame] = useState<Game | null>(null);
+  const finishing = useRef(false);
+  const finishEpoch = useRef(0);
 
   const value = useMemo<GameContextValue>(
     () => ({
@@ -84,6 +87,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
       createGame: (settings = defaultSettings) => {
         const name = playerName.trim();
         if (name.length < 2) return false;
+        finishEpoch.current += 1;
+        finishing.current = false;
         setGame(freshGame(name, settings, randomCode(), true));
         return true;
       },
@@ -91,10 +96,14 @@ export function GameProvider({ children }: { children: ReactNode }) {
         const name = playerName.trim();
         const trimmedCode = code.trim().toUpperCase();
         if (name.length < 2 || !/^[A-Z]{4}$/.test(trimmedCode)) return false;
+        finishEpoch.current += 1;
+        finishing.current = false;
         setGame(freshGame(name, defaultSettings, trimmedCode, false));
         return true;
       },
       startRound: () => {
+        finishEpoch.current += 1;
+        finishing.current = false;
         setGame((current) => {
           if (!current) return current;
           const nextLetter =
@@ -108,12 +117,13 @@ export function GameProvider({ children }: { children: ReactNode }) {
             usedLetters: nextLetter.used,
             answers: Object.fromEntries(current.players.map((player) => [player.id, {}])),
             score: null,
+            checking: false,
           };
         });
       },
       setAnswer: (categoryId, value) => {
         setGame((current) => {
-          if (!current || current.phase !== 'play') return current;
+          if (!current || current.phase !== 'play' || current.checking) return current;
           return {
             ...current,
             answers: {
@@ -126,31 +136,43 @@ export function GameProvider({ children }: { children: ReactNode }) {
           };
         });
       },
-      finishRound: () => {
-        setGame((current) => {
-          if (!current || current.phase !== 'play') return current;
-          const npcAnswers = generateNpcAnswers(
+      finishRound: async () => {
+        const current = game;
+        if (!current || current.phase !== 'play' || current.checking || finishing.current) return;
+        finishing.current = true;
+        const epoch = ++finishEpoch.current;
+        const npcAnswers = generateNpcAnswers(
+          current.players,
+          current.categories,
+          current.letter,
+          current.answers.you ?? {},
+        );
+        const answers = { ...current.answers, ...npcAnswers };
+        setGame({ ...current, answers, checking: true });
+        const snapshot = { epoch, code: current.code, roundNumber: current.roundNumber, answers };
+        try {
+          const confirmed = await verifyRoundAnswers(
             current.players,
             current.categories,
+            answers,
             current.letter,
-            current.answers.you ?? {},
           );
-          const answers = { ...current.answers, ...npcAnswers };
-          const scored = { ...current, answers };
-          return {
-            ...scored,
-            phase: 'reveal',
-            score: scoreRound(scored),
-          };
-        });
+          setGame((latest) => applyFinishedRound(latest, snapshot, confirmed, finishEpoch.current));
+        } catch {
+          setGame((latest) => applyFinishedRound(latest, snapshot, new Set(), finishEpoch.current));
+        } finally {
+          if (epoch === finishEpoch.current) finishing.current = false;
+        }
       },
       continueAfterReveal: () => {
+        finishEpoch.current += 1;
+        finishing.current = false;
         setGame((current) => {
           if (!current?.score) return current;
           const totals = addScores(current.totals, current.score.totals);
           const isFinal = current.roundNumber >= current.settings.roundCount;
           if (isFinal) {
-            return { ...current, totals, phase: 'finals' };
+            return { ...current, totals, phase: 'finals', checking: false };
           }
           const next = pickLetter(current.usedLetters);
           return {
@@ -162,10 +184,13 @@ export function GameProvider({ children }: { children: ReactNode }) {
             usedLetters: next.used,
             answers: Object.fromEntries(current.players.map((player) => [player.id, {}])),
             score: null,
+            checking: false,
           };
         });
       },
       playAgain: () => {
+        finishEpoch.current += 1;
+        finishing.current = false;
         setGame((current) => {
           if (!current) return current;
           return freshGame(
@@ -177,6 +202,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
         });
       },
       leaveGame: () => {
+        finishEpoch.current += 1;
+        finishing.current = false;
         setGame(null);
         router.replace('/');
       },
