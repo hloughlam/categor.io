@@ -3,14 +3,14 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
-import { Panel } from '@/components/Panel';
+import { CodeWell } from '@/components/CodeWell';
 import { PlayerHud } from '@/components/PlayerHud';
 import { Screen } from '@/components/Screen';
 import { Stage } from '@/components/Stage';
 import { useGame } from '@/game/GameContext';
 import { packSummary } from '@/game/packs';
 import { hrefForPhase } from '@/game/routes';
-import { colors, fonts, spacing } from '@/theme';
+import { spacing } from '@/theme';
 
 const endCopy = {
   first: 'First finish ends the round',
@@ -27,12 +27,12 @@ export default function LobbyScreen() {
   if (game.phase !== 'lobby') return <Redirect href={hrefForPhase(game.phase)} />;
 
   return (
-    <Screen wide scene="grove">
+    <Screen wide scene="home">
       <PlayerHud players={game.players} compact={width < 700} />
 
       <Stage style={styles.stage}>
         <AppText variant="label">Room code</AppText>
-        <AppText style={styles.code}>{game.code}</AppText>
+        <CodeWell value={game.code} editable={false} size={width < 700 ? 64 : 80} />
         <AppText variant="caption" style={styles.caption}>
           {game.players.length}/{game.settings.playerLimit} players ·{' '}
           {you?.isHost
@@ -41,14 +41,14 @@ export default function LobbyScreen() {
         </AppText>
       </Stage>
 
-      <Panel>
+      <Stage>
         <AppText variant="label">House rules</AppText>
         <AppText>
           {game.settings.roundCount} rounds · {game.settings.roundSeconds}s · {endCopy[game.settings.roundEndMode]}
         </AppText>
         <AppText variant="caption">{packSummary(game.settings.packIds)}</AppText>
         <AppText variant="caption">{game.categories.map((category) => category.label).join(' · ')}</AppText>
-      </Panel>
+      </Stage>
 
       <View style={styles.actions}>
         {you?.isHost ? (
@@ -67,13 +67,6 @@ export default function LobbyScreen() {
 const styles = StyleSheet.create({
   stage: {
     alignItems: 'center',
-  },
-  code: {
-    fontFamily: fonts.bold,
-    fontSize: 44,
-    lineHeight: 52,
-    letterSpacing: 8,
-    color: colors.cream,
   },
   caption: {
     textAlign: 'center',
