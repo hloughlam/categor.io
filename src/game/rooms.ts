@@ -5,7 +5,8 @@ import { categoriesFromPacks } from './packs';
 import { parseSettings } from './settings';
 import type { Category, Game, GameSettings, Player } from './types';
 
-export const ROOM_STALE_MS = 12_000;
+/** Seats drop after this quiet window. Long enough for a locked phone; short enough to clear a closed app. */
+export const ROOM_STALE_MS = 45_000;
 
 export type PublicPlayer = {
   id: string;

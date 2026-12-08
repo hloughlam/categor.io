@@ -55,11 +55,16 @@ export async function joinSharedRoom(code: string, name: string): Promise<RoomRe
 }
 
 export async function heartbeatSharedRoom(code: string, token: string): Promise<PublicRoom | null> {
-  const body = (await request(`/rooms/${code}/heartbeat`, {
-    method: 'POST',
-    body: JSON.stringify({ token }),
-  })) as { room: PublicRoom } | null;
-  return body?.room ?? null;
+  try {
+    const body = (await request(`/rooms/${code}/heartbeat`, {
+      method: 'POST',
+      body: JSON.stringify({ token }),
+    })) as { room: PublicRoom } | null;
+    return body?.room ?? null;
+  } catch (error) {
+    if (error instanceof RoomError && error.code === 'missing') return null;
+    throw error;
+  }
 }
 
 export async function leaveSharedRoom(code: string, token: string): Promise<void> {

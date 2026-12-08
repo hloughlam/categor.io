@@ -1,9 +1,11 @@
 import { router } from 'expo-router';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AppState, type AppStateStatus } from 'react-native';
 
 import { addScores, pickLetter } from './catalog';
 import { loadDeviceMemory, saveDeviceMemory } from './deviceStore';
 import { applyFinishedRound } from './finishRound';
+import { HEARTBEAT_MS, shouldApplyHeartbeat, shouldStartHeartbeat } from './heartbeat';
 import { generateNpcAnswers } from './npc';
 import { gameFromPublicRoom, mergeLobbyPlayers } from './rooms';
 import { createSharedRoom, heartbeatSharedRoom, joinSharedRoom, leaveSharedRoom, roomErrorMessage } from './roomsApi';
@@ -84,10 +86,23 @@ export function GameProvider({ children }: { children: ReactNode }) {
     if (!session || session.code !== sessionCode) return undefined;
 
     let cancelled = false;
+    let inFlight = false;
+    let latestId = 0;
+    let timer: ReturnType<typeof setInterval> | null = null;
+
+    const stopTimer = () => {
+      if (!timer) return;
+      clearInterval(timer);
+      timer = null;
+    };
+
     const tick = async () => {
+      if (!shouldStartHeartbeat(inFlight, AppState.currentState)) return;
+      inFlight = true;
+      const requestId = ++latestId;
       try {
         const room = await heartbeatSharedRoom(sessionCode, session.token);
-        if (cancelled) return;
+        if (!shouldApplyHeartbeat(requestId, latestId, cancelled)) return;
         if (!room) {
           sessionRef.current = null;
           finishEpoch.current += 1;
@@ -100,14 +115,36 @@ export function GameProvider({ children }: { children: ReactNode }) {
         );
       } catch {
         // Keep the last lobby snapshot if a poll drops.
+      } finally {
+        inFlight = false;
       }
     };
 
-    void tick();
-    const timer = setInterval(() => void tick(), 1500);
+    const startTimer = () => {
+      stopTimer();
+      timer = setInterval(() => void tick(), HEARTBEAT_MS);
+    };
+
+    const onAppState = (state: AppStateStatus) => {
+      if (cancelled) return;
+      if (shouldStartHeartbeat(false, state)) {
+        void tick();
+        startTimer();
+        return;
+      }
+      stopTimer();
+    };
+
+    if (shouldStartHeartbeat(false, AppState.currentState)) {
+      void tick();
+      startTimer();
+    }
+
+    const subscription = AppState.addEventListener('change', onAppState);
     return () => {
       cancelled = true;
-      clearInterval(timer);
+      stopTimer();
+      subscription.remove();
     };
   }, [sessionCode]);
 

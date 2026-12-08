@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { RoomError, RoomStore, gameFromPublicRoom } from './rooms';
+import { ROOM_STALE_MS, RoomError, RoomStore, gameFromPublicRoom } from './rooms';
 import { defaultSettings } from './types';
 
 describe('RoomStore', () => {
@@ -51,17 +51,45 @@ describe('RoomStore', () => {
     assert.equal(store.get(created.room.code), null);
   });
 
-  it('drops a seat that stops heartbeating', () => {
+  it('keeps a seat that returns after a 30s pause while another player is polling', () => {
     let now = 1_000;
     const store = new RoomStore(new Map(), () => now);
     const created = store.create('Nico', defaultSettings);
-    store.join(created.room.code, 'Jules');
-    now += 13_000;
+    const joined = store.join(created.room.code, 'Jules');
+    now += 30_000;
+    store.heartbeat(created.room.code, created.token);
+    assert.deepEqual(
+      store.get(created.room.code)?.players.map((player) => player.name),
+      ['Nico', 'Jules'],
+    );
+    const recovered = store.heartbeat(created.room.code, joined.token);
+    assert.ok(recovered?.players.some((player) => player.name === 'Jules'));
+  });
+
+  it('drops a seat that stays quiet past the stale window', () => {
+    let now = 1_000;
+    const store = new RoomStore(new Map(), () => now);
+    const created = store.create('Nico', defaultSettings);
+    const joined = store.join(created.room.code, 'Jules');
+    now += ROOM_STALE_MS + 1_000;
     store.heartbeat(created.room.code, created.token);
     const room = store.get(created.room.code);
     assert.deepEqual(
       room?.players.map((player) => player.name),
       ['Nico'],
     );
+    assert.equal(store.heartbeat(created.room.code, joined.token), null);
+  });
+
+  it('promotes a new host when the host goes stale', () => {
+    let now = 1_000;
+    const store = new RoomStore(new Map(), () => now);
+    const created = store.create('Nico', defaultSettings);
+    const joined = store.join(created.room.code, 'Jules');
+    now += ROOM_STALE_MS + 1_000;
+    const room = store.heartbeat(created.room.code, joined.token);
+    assert.equal(room?.players.length, 1);
+    assert.equal(room?.players[0]?.name, 'Jules');
+    assert.equal(room?.players[0]?.isHost, true);
   });
 });
