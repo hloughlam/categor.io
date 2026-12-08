@@ -91,6 +91,7 @@ const ALIASES: Record<string, Record<string, string>> = {
   },
   person: {
     gaga: 'lady gaga',
+    jlo: 'jennifer lopez',
   },
   brand: {
     mcdonalds: 'mcdonald s',
@@ -233,16 +234,17 @@ export async function classifyEntity(
   return confirmed ? 'real' : 'unknown';
 }
 
-/** Wikipedia can confirm; it never rejects. Unconfirmed answers still score normally. */
+/** Wikipedia can confirm; it never rejects. Returns keys that were confirmed. */
 export async function verifyRoundAnswers(
   players: Player[],
   categories: Category[],
   answers: Answers,
   letter: string,
   lookup: EntityLookup = wikipediaLookup,
-): Promise<void> {
+): Promise<Set<string>> {
   const pending = new Map<string, Promise<EntityVerdict>>();
-  const jobs: Promise<EntityVerdict>[] = [];
+  const confirmed = new Set<string>();
+  const jobs: Promise<void>[] = [];
 
   for (const player of players) {
     for (const category of categories) {
@@ -256,9 +258,15 @@ export async function verifyRoundAnswers(
         check = classifyEntity(category.id, answer, lookup);
         pending.set(cacheKey, check);
       }
-      jobs.push(check);
+
+      jobs.push(
+        check.then((verdict) => {
+          if (verdict === 'real') confirmed.add(`${player.id}::${category.id}`);
+        }),
+      );
     }
   }
 
   await Promise.all(jobs);
+  return confirmed;
 }

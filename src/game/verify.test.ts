@@ -76,6 +76,7 @@ describe('titlesMatch', () => {
     assert.equal(titlesMatch('UK', 'United Kingdom', 'country'), true);
     assert.equal(titlesMatch('McDonalds', "McDonald's", 'brand'), true);
     assert.equal(titlesMatch('Gaga', 'Lady Gaga', 'person'), true);
+    assert.equal(titlesMatch('JLo', 'Jennifer Lopez', 'person'), true);
     assert.equal(titlesMatch('Spiderman', 'Spider-Man', 'hero'), true);
   });
 
@@ -121,6 +122,8 @@ describe('titleSupportsCategory', () => {
     assert.equal(titleSupportsCategory('Barack Obama (president)', 'person', 'Barack Obama'), true);
     assert.equal(titleSupportsCategory('Lady Gaga', 'person', 'Gaga'), true);
     assert.equal(titleSupportsCategory('Lady Gaga (singer)', 'person', 'Gaga'), true);
+    assert.equal(titleSupportsCategory('Jennifer Lopez', 'person', 'JLo'), true);
+    assert.equal(titleSupportsCategory('Jennifer Lopez (singer)', 'person', 'JLo'), true);
     assert.equal(titleSupportsCategory('Will Smith (actor)', 'person', 'Will Smith'), true);
     assert.equal(titleSupportsCategory('Smith (surname)', 'person', 'Smith'), false);
     assert.equal(titleSupportsCategory('Will Smith', 'person', 'Smith'), false);
@@ -236,8 +239,8 @@ describe('classifyEntity', () => {
     const gaga = recordingLookup({
       'Lady Gaga person': { ok: true, titles: ['Lady Gaga', 'Lady Gaga (singer)'] },
     });
-    const alias = recordingLookup({
-      'Gaga person': { ok: true, titles: ['Lady Gaga'] },
+    const jlo = recordingLookup({
+      'JLo person': { ok: true, titles: ['Jennifer Lopez', 'Jennifer Lopez (singer)'] },
     });
     const will = recordingLookup({
       'Will Smith person': { ok: true, titles: ['Will Smith (actor)'] },
@@ -249,11 +252,17 @@ describe('classifyEntity', () => {
     assert.deepEqual(gaga.queries, ['Lady Gaga person']);
     assert.equal(await classifyEntity('person', 'Will Smith', will.fn), 'real');
     assert.deepEqual(will.queries, ['Will Smith person']);
-    // Gaga is in the word bank, so the alias is covered by titlesMatch; this still
-    // proves a non-bank alias query would confirm Lady Gaga if the bank missed.
+    assert.equal(await classifyEntity('person', 'JLo', jlo.fn), 'real');
+    assert.deepEqual(jlo.queries, ['JLo person']);
+  });
+
+  it('confirms Gaga from the person word bank without a Wikipedia lookup', async () => {
+    const unused = recordingLookup({
+      'Gaga person': { ok: true, titles: ['Lady Gaga'] },
+    });
     assert.equal(titlesMatch('Gaga', 'Lady Gaga', 'person'), true);
-    assert.equal(await classifyEntity('person', 'Gaga', alias.fn), 'real');
-    assert.deepEqual(alias.queries, []);
+    assert.equal(await classifyEntity('person', 'Gaga', unused.fn), 'real');
+    assert.deepEqual(unused.queries, []);
   });
 
   it('queries Wikipedia for surnames and still does not confirm them', async () => {
@@ -318,7 +327,7 @@ describe('verifyRoundAnswers', () => {
       'Iblorbocalypse film': { ok: true, titles: [] },
     });
 
-    await verifyRoundAnswers(
+    const confirmed = await verifyRoundAnswers(
       [you],
       [movie, picnic],
       { you: { movie: 'Iblorbocalypse', picnic: 'Invisible ants' } },
@@ -327,6 +336,7 @@ describe('verifyRoundAnswers', () => {
     );
 
     assert.deepEqual(queries, ['Iblorbocalypse film']);
+    assert.equal(confirmed.size, 0);
     const scored = scoreRound({
       players: [you],
       categories: [movie, picnic],
@@ -345,8 +355,22 @@ describe('verifyRoundAnswers', () => {
       'Iblorbocalypse film': { ok: false },
     });
 
-    await verifyRoundAnswers([you], [movie], { you: { movie: 'Iblorbocalypse' } }, 'I', empty.fn);
-    await verifyRoundAnswers([you], [movie], { you: { movie: 'Iblorbocalypse' } }, 'I', timeout.fn);
+    const emptyConfirmed = await verifyRoundAnswers(
+      [you],
+      [movie],
+      { you: { movie: 'Iblorbocalypse' } },
+      'I',
+      empty.fn,
+    );
+    const timeoutConfirmed = await verifyRoundAnswers(
+      [you],
+      [movie],
+      { you: { movie: 'Iblorbocalypse' } },
+      'I',
+      timeout.fn,
+    );
+    assert.equal(emptyConfirmed.size, 0);
+    assert.equal(timeoutConfirmed.size, 0);
 
     assert.deepEqual(empty.queries, ['Iblorbocalypse film']);
     assert.deepEqual(timeout.queries, ['Iblorbocalypse film']);
@@ -364,12 +388,17 @@ describe('verifyRoundAnswers', () => {
   it('queries people during round verification', async () => {
     const { fn, queries } = recordingLookup({
       'Smith person': { ok: true, titles: ['Will Smith', 'Smith (surname)'] },
-      'Gaga person': { ok: true, titles: ['Lady Gaga'] },
+      'Lady Gaga person': { ok: true, titles: ['Lady Gaga'] },
+      'JLo person': { ok: true, titles: ['Jennifer Lopez (singer)'] },
     });
 
-    await verifyRoundAnswers([you], [person], { you: { person: 'Smith' } }, 'S', fn);
-    await verifyRoundAnswers([you], [person], { you: { person: 'Lady Gaga' } }, 'L', fn);
+    const smith = await verifyRoundAnswers([you], [person], { you: { person: 'Smith' } }, 'S', fn);
+    const gaga = await verifyRoundAnswers([you], [person], { you: { person: 'Lady Gaga' } }, 'L', fn);
+    const jlo = await verifyRoundAnswers([you], [person], { you: { person: 'JLo' } }, 'J', fn);
 
-    assert.deepEqual(queries, ['Smith person', 'Lady Gaga person']);
+    assert.deepEqual(queries, ['Smith person', 'Lady Gaga person', 'JLo person']);
+    assert.equal(smith.size, 0);
+    assert.deepEqual([...gaga], ['you::person']);
+    assert.deepEqual([...jlo], ['you::person']);
   });
 });

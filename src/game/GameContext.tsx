@@ -151,10 +151,15 @@ export function GameProvider({ children }: { children: ReactNode }) {
         setGame({ ...current, answers, checking: true });
         const snapshot = { epoch, code: current.code, roundNumber: current.roundNumber, answers };
         try {
-          await verifyRoundAnswers(current.players, current.categories, answers, current.letter);
-          setGame((latest) => applyFinishedRound(latest, snapshot, finishEpoch.current));
+          const confirmed = await verifyRoundAnswers(
+            current.players,
+            current.categories,
+            answers,
+            current.letter,
+          );
+          setGame((latest) => applyFinishedRound(latest, snapshot, confirmed, finishEpoch.current));
         } catch {
-          setGame((latest) => applyFinishedRound(latest, snapshot, finishEpoch.current));
+          setGame((latest) => applyFinishedRound(latest, snapshot, new Set(), finishEpoch.current));
         } finally {
           if (epoch === finishEpoch.current) finishing.current = false;
         }

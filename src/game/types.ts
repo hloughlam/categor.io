@@ -41,6 +41,7 @@ export type CategoryScore = {
   answer: string;
   points: number;
   reason: ScoreReason;
+  confirmed?: boolean;
 };
 
 export type RoundScore = {
