@@ -11,12 +11,12 @@ import { Stage } from '@/components/Stage';
 import { useGame } from '@/game/GameContext';
 import { PACKS } from '@/game/packs';
 import { hrefForPhase } from '@/game/routes';
-import { defaultSettings, type GameSettings, type RoundEndMode } from '@/game/types';
+import { type GameSettings, type RoundEndMode } from '@/game/types';
 import { colors, spacing } from '@/theme';
 
 export default function CreateScreen() {
-  const { playerName, createGame, game } = useGame();
-  const [settings, setSettings] = useState<GameSettings>(defaultSettings);
+  const { playerName, createGame, game, lastSettings } = useGame();
+  const [settings, setSettings] = useState<GameSettings>(lastSettings);
 
   if (game) return <Redirect href={hrefForPhase(game.phase)} />;
 
@@ -35,7 +35,7 @@ export default function CreateScreen() {
         <AppText variant="label">New game</AppText>
         <AppText variant="title">Set the house rules</AppText>
         <AppText variant="caption" style={styles.center}>
-          Hosting as {playerName.trim() || '…'}. Defaults are ready if you want to start fast.
+          Hosting as {playerName.trim() || '…'}. House rules stay on this device.
         </AppText>
       </Stage>
 
@@ -126,7 +126,7 @@ export default function CreateScreen() {
           disabled={playerName.trim().length < 2}
           onPress={() => createGame(settings)}
         />
-        <Button label="Back" variant="ghost" onPress={() => router.back()} />
+        <Button label="Back" variant="ghost" onPress={() => router.replace('/')} />
       </View>
     </Screen>
   );

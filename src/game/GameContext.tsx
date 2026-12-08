@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
-import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { avatarPalette } from '@/theme';
 
 import { addScores, createId, emptyTotals, NPC_NAMES, pickLetter, randomCode } from './catalog';
+import { loadDeviceMemory, saveDeviceMemory } from './deviceStore';
 import { applyFinishedRound } from './finishRound';
 import { generateNpcAnswers } from './npc';
 import { categoriesFromPacks } from './packs';
@@ -13,6 +14,8 @@ import { verifyRoundAnswers } from './verify';
 type GameContextValue = {
   playerName: string;
   setPlayerName: (name: string) => void;
+  lastSettings: GameSettings;
+  lastCode: string;
   game: Game | null;
   createGame: (settings?: GameSettings) => boolean;
   joinGame: (code: string) => boolean;
@@ -79,21 +82,53 @@ function freshGame(name: string, settings: GameSettings, code: string, youAreHos
 
 export function GameProvider({ children }: { children: ReactNode }) {
   const [playerName, setPlayerName] = useState('');
+  const [lastSettings, setLastSettings] = useState<GameSettings>({
+    ...defaultSettings,
+    packIds: [...defaultSettings.packIds],
+  });
+  const [lastCode, setLastCode] = useState('');
+  const [hydrated, setHydrated] = useState(false);
   const [game, setGame] = useState<Game | null>(null);
   const finishing = useRef(false);
   const finishEpoch = useRef(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    void loadDeviceMemory().then((memory) => {
+      if (cancelled) return;
+      if (memory) {
+        setPlayerName(memory.playerName);
+        setLastSettings(memory.settings);
+        setLastCode(memory.lastCode);
+      }
+      setHydrated(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    void saveDeviceMemory({ playerName, settings: lastSettings, lastCode });
+  }, [hydrated, playerName, lastSettings, lastCode]);
 
   const value = useMemo<GameContextValue>(
     () => ({
       playerName,
       setPlayerName,
+      lastSettings,
+      lastCode,
       game,
-      createGame: (settings = defaultSettings) => {
+      createGame: (settings = lastSettings) => {
         const name = playerName.trim();
         if (name.length < 2) return false;
+        const code = randomCode();
         finishEpoch.current += 1;
         finishing.current = false;
-        setGame(freshGame(name, settings, randomCode(), true));
+        setLastSettings(settings);
+        setLastCode(code);
+        setGame(freshGame(name, settings, code, true));
         return true;
       },
       joinGame: (code) => {
@@ -102,7 +137,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
         if (name.length < 2 || !/^[A-Z]{4}$/.test(trimmedCode)) return false;
         finishEpoch.current += 1;
         finishing.current = false;
-        setGame(freshGame(name, defaultSettings, trimmedCode, false));
+        setLastCode(trimmedCode);
+        setGame(freshGame(name, lastSettings, trimmedCode, false));
         return true;
       },
       startRound: () => {
@@ -212,8 +248,10 @@ export function GameProvider({ children }: { children: ReactNode }) {
         router.replace('/');
       },
     }),
-    [game, playerName],
+    [game, playerName, lastSettings, lastCode],
   );
+
+  if (!hydrated) return null;
 
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;
 }
