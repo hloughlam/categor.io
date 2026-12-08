@@ -17,18 +17,31 @@ const ENTITY_IDS = new Set([
   'startup',
 ]);
 
+/** Only hinted queries are used. An unhinted name search is not category evidence. */
 const SEARCH_HINT: Record<string, string> = {
   movie: 'film',
   cartoon: 'cartoon',
   city: 'city',
   country: 'country',
   animal: 'animal',
-  person: '',
-  brand: '',
+  brand: 'brand',
   company: 'company',
   language: 'programming language',
   startup: 'company',
   hero: 'superhero',
+};
+
+const CATEGORY_MARKERS: Record<string, string[]> = {
+  movie: ['film', 'movie', 'film series', 'cinema'],
+  cartoon: ['cartoon', 'animated', 'anime', 'tv series'],
+  city: ['city', 'town', 'capital', 'municipality'],
+  country: ['country', 'republic', 'kingdom', 'sovereign state'],
+  animal: ['animal', 'species', 'genus', 'bird', 'mammal', 'fish', 'snake'],
+  brand: ['brand', 'company', 'corporation'],
+  company: ['company', 'corporation', 'business'],
+  language: ['language', 'programming language'],
+  startup: ['company', 'software', 'product', 'startup'],
+  hero: ['character', 'superhero', 'comics'],
 };
 
 const ALIASES: Record<string, Record<string, string>> = {
@@ -44,12 +57,28 @@ const ALIASES: Record<string, Record<string, string>> = {
   city: {
     nyc: 'new york',
     'new york city': 'new york',
+    'big apple': 'new york',
+    'the big apple': 'new york',
+    la: 'los angeles',
+    'l a': 'los angeles',
+    'los angeles': 'los angeles',
+    sf: 'san francisco',
+    'san fran': 'san francisco',
+    philly: 'philadelphia',
+    'chi town': 'chicago',
+    chitown: 'chicago',
+    beantown: 'boston',
+    'bean town': 'boston',
+    nola: 'new orleans',
   },
   person: {
     gaga: 'lady gaga',
   },
   brand: {
     mcdonalds: 'mcdonald s',
+  },
+  hero: {
+    spiderman: 'spider man',
   },
 };
 
@@ -80,20 +109,35 @@ export function coreName(value: string, categoryId?: string) {
   return aliases?.[stripped] ?? stripped;
 }
 
+function containsMarker(text: string, markers: string[]) {
+  const haystack = fold(text);
+  if (!haystack) return false;
+  return markers.some((marker) => {
+    const needle = fold(marker);
+    return (
+      haystack === needle ||
+      haystack.startsWith(`${needle} `) ||
+      haystack.endsWith(` ${needle}`) ||
+      haystack.includes(` ${needle} `)
+    );
+  });
+}
+
+function parenthetical(title: string) {
+  const match = title.match(/\(([^)]+)\)/);
+  return match?.[1] ?? '';
+}
+
+export function titleSupportsCategory(title: string, categoryId: string) {
+  const own = CATEGORY_MARKERS[categoryId] ?? [];
+  const note = parenthetical(title);
+  return Boolean(note && own.length > 0 && containsMarker(note, own));
+}
+
 export function titlesMatch(answer: string, title: string, categoryId?: string) {
   const a = coreName(answer, categoryId);
   const t = coreName(title, categoryId);
-  if (!a || !t) return false;
-  if (a === t) return true;
-
-  if (categoryId === 'person') {
-    const parts = t.split(' ');
-    if (a.split(' ').length === 1 && a.length >= 3 && parts.length >= 2 && parts.length <= 4 && parts[parts.length - 1] === a) {
-      return true;
-    }
-  }
-
-  return false;
+  return Boolean(a && t && a === t);
 }
 
 function inWordBank(categoryId: string, answer: string) {
@@ -140,20 +184,15 @@ export async function classifyEntity(
   if (inWordBank(categoryId, answer)) return 'real';
 
   const hint = SEARCH_HINT[categoryId];
-  const queries = hint ? [`${answer.trim()} ${hint}`, answer.trim()] : [answer.trim()];
+  if (!hint) return 'unknown';
 
-  let sawError = false;
-  for (const query of queries) {
-    const result = await lookup(query);
-    if (!result.ok) {
-      sawError = true;
-      continue;
-    }
-    if (result.titles.some((title) => titlesMatch(answer, title, categoryId))) return 'real';
-  }
+  const result = await lookup(`${answer.trim()} ${hint}`);
+  if (!result.ok) return 'unknown';
 
-  if (sawError) return 'unknown';
-  return 'fake';
+  const confirmed = result.titles.some(
+    (title) => titlesMatch(answer, title, categoryId) && titleSupportsCategory(title, categoryId),
+  );
+  return confirmed ? 'real' : 'unknown';
 }
 
 export async function findRejectedAnswers(
