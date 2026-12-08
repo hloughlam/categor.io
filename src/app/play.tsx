@@ -109,16 +109,21 @@ function PlayRound({ game }: { game: Game }) {
     return () => clearTimeout(timer);
   }, [beginEnd, grace]);
 
+  const youId = game.players.find((player) => player.isYou)?.id;
+  const yourAnswers = useMemo(
+    () => (youId ? game.answers[youId] : undefined) ?? {},
+    [game.answers, youId],
+  );
   const filled = useMemo(
-    () => game.categories.filter((category) => (game.answers.you?.[category.id] ?? '').trim()).length,
-    [game],
+    () => game.categories.filter((category) => (yourAnswers[category.id] ?? '').trim()).length,
+    [game.categories, yourAnswers],
   );
 
   const progress = useMemo(() => {
     const next = npcProgress(game.players, game.categories.length, remaining, duration);
-    next.you = filled;
+    if (youId) next[youId] = filled;
     return next;
-  }, [duration, filled, game.categories.length, game.players, remaining]);
+  }, [duration, filled, game.categories.length, game.players, remaining, youId]);
 
   const locked = grace != null || remaining === 0 || Boolean(curtain) || Boolean(game.checking);
   const clock = grace != null ? grace : remaining;
@@ -152,7 +157,7 @@ function PlayRound({ game }: { game: Game }) {
           </AppText>
           <CategoryBoard
             categories={game.categories}
-            values={game.answers.you ?? {}}
+            values={yourAnswers}
             letter={game.letter}
             locked={locked}
             columns={columns}

@@ -13,7 +13,7 @@ import { hrefForPhase } from '@/game/routes';
 import { colors, spacing } from '@/theme';
 
 export default function JoinScreen() {
-  const { playerName, setPlayerName, joinGame, game, lastCode } = useGame();
+  const { playerName, setPlayerName, joinGame, game, lastCode, roomError, busy } = useGame();
   const [code, setCode] = useState(lastCode);
   const [error, setError] = useState('');
 
@@ -25,7 +25,7 @@ export default function JoinScreen() {
         <AppText variant="label">Join a game</AppText>
         <AppText variant="title">Step into a room</AppText>
         <AppText variant="caption" style={styles.center}>
-          Four letter plaques. Type a code — any four letters work in this prototype.
+          Type the host’s four-letter code. Both devices will share this lobby.
         </AppText>
         <CodeWell
           value={code}
@@ -43,15 +43,16 @@ export default function JoinScreen() {
           value={playerName}
           onChangeText={setPlayerName}
         />
-        {error ? <AppText style={styles.error}>{error}</AppText> : null}
+        {error || roomError ? <AppText style={styles.error}>{error || roomError}</AppText> : null}
       </Stage>
 
       <View style={styles.actions}>
         <Button
-          label="Enter the grove"
-          disabled={code.length !== 4 || playerName.trim().length < 2}
+          label={busy ? 'Entering…' : 'Enter the grove'}
+          disabled={busy || code.length !== 4 || playerName.trim().length < 2}
           onPress={() => {
-            if (!joinGame(code)) setError('Need a name and a four-letter code.');
+            setError('');
+            void joinGame(code);
           }}
         />
         <Button label="Back" variant="ghost" onPress={() => router.replace('/')} />

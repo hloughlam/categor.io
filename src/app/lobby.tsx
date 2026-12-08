@@ -61,7 +61,7 @@ export default function LobbyScreen() {
           <CodeWell value={game.code} editable={false} size={width < 700 ? 64 : 80} />
         </Pressable>
         <AppText variant="caption" style={styles.caption}>
-          {copied ? 'Copied. Share it with the table.' : 'Tap the plaques to copy.'}
+          {copied ? 'Copied. Share it with the table.' : 'Tap the plaques to copy. Other devices join this code.'}
         </AppText>
         <AppText variant="caption" style={styles.caption}>
           {game.players.length}/{game.settings.playerLimit} players ·{' '}
@@ -85,7 +85,7 @@ export default function LobbyScreen() {
           <Button label="Start game" onPress={startRound} />
         ) : (
           <AppText variant="caption" style={styles.wait}>
-            Waiting for the host to start the round.
+            Waiting for more players. Shared rounds come next — the host can still start a local game.
           </AppText>
         )}
         <Button label="Leave game" variant="ghost" onPress={leaveGame} />
